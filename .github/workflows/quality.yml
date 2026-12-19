@@ -54,7 +54,7 @@ jobs:
                   php-version: '8.3'
                   coverage: none
                   extensions: zip
-                  tools: composer:v2, wp-cli
+                  tools: composer:v2, wp-cli:2.12.0
 
             - name: Retry PHP setup once
               if: steps.php.outcome == 'failure'
@@ -64,7 +64,7 @@ jobs:
                   php-version: '8.3'
                   coverage: none
                   extensions: zip
-                  tools: composer:v2, wp-cli
+                  tools: composer:v2, wp-cli:2.12.0
 
             - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
               with:
@@ -94,7 +94,7 @@ jobs:
                       exit 1
                   fi
                   rm -rf "$fake_bin"
-                  grep -Fq 'tools: composer:v2, wp-cli' .github/workflows/quality.yml
+                  grep -Fq 'tools: composer:v2, wp-cli:2.12.0' .github/workflows/quality.yml
                   jq -e '.draft == true and .["force-tag-creation"] == true and .["skip-github-release"] != true' release-please-config.json >/dev/null
                   grep -Fq 'release-profile-b.yml@e2fb19244a301a62f8fae2a80536898adf21fe22' .github/workflows/release-please.yml
                   grep -Fq 'artifact-prefix: ran-emailoctopus-jetpack-forms-release' .github/workflows/release-please.yml
@@ -232,7 +232,7 @@ jobs:
                   php-version: ${{ matrix.php }}
                   coverage: none
                   extensions: mysqli, zip
-                  tools: composer:v2, wp-cli
+                  tools: composer:v2, wp-cli:2.12.0
 
             - name: Retry PHP setup once
               if: steps.php.outcome == 'failure'
@@ -242,7 +242,7 @@ jobs:
                   php-version: ${{ matrix.php }}
                   coverage: none
                   extensions: mysqli, zip
-                  tools: composer:v2, wp-cli
+                  tools: composer:v2, wp-cli:2.12.0
 
             - run: composer install --no-interaction --prefer-dist --no-progress
 
