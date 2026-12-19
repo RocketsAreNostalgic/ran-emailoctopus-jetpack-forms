@@ -370,7 +370,7 @@ jobs:
                   done
 
             - name: Read back the pinned Plugin Check WordPress version
-              run: wp-env run cli wp eval 'if ( "7.1.3" !== get_bloginfo( "version" ) ) { WP_CLI::error( "Unexpected Plugin Check WordPress version." ); } echo get_bloginfo( "version" );'
+              run: wp-env run cli wp eval 'if ( "7.2" !== get_bloginfo( "version" ) ) { WP_CLI::error( "Unexpected Plugin Check WordPress version." ); } echo get_bloginfo( "version" );'
 
             - name: Run Plugin Check
               id: plugin-check
