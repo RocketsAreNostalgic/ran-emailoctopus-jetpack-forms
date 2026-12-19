@@ -14,12 +14,13 @@ messages, branch names, release notes, source, and docs. Editing a post doesn't 
 - **Check before you commit or post.** Search the exact text for your home folder, login name, and
   local site names, then run this on it:
 
-  ```sh
-  grep -nE '/Users/|/home/|file://|t3-thread:|Local( |%20)Sites|/private/tmp|/var/folders|[A-Za-z]:\\|\.local([^[:alnum:]_-]|$)'
-  ```
+    ```sh
+    grep -nE '/Users/|/home/|file://|t3-thread:|Local( |%20)Sites|/private/tmp|/var/folders|[A-Za-z]:\\|\.local([^[:alnum:]_-]|$)'
+    ```
 
-  Don't go ahead until every match is gone or is a made-up example. Reviewers check the PR's title,
-  body, comments, and commit messages as well as the diff.
+    Don't go ahead until every match is gone or is a made-up example. Reviewers check the PR's title,
+    body, comments, and commit messages as well as the diff.
+
 - **If something is already public,** edit the post, or fix the file in a new commit. Never rewrite
   pushed history. Then tell the owner. Pass this rule on to every agent you brief.
 
