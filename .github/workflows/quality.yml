@@ -302,7 +302,7 @@ jobs:
         needs: quality
         runs-on: ubuntu-24.04
         env:
-            PLUGIN_CHECK_CORE_REF: WordPress/WordPress#7.1.3
+            PLUGIN_CHECK_CORE_REF: WordPress/WordPress#7.2
             PLUGIN_CHECK_SLUG: ran-emailoctopus-jetpack-forms
             PLUGIN_CHECK_WP_ENV_VERSION: 11.13.0
         steps:
@@ -344,7 +344,7 @@ jobs:
                   npm --global --no-fund --no-audit install "@wordpress/env@${PLUGIN_CHECK_WP_ENV_VERSION}"
                   test "$(npm --global list @wordpress/env --depth=0 --json | jq -er '.dependencies["@wordpress/env"].version')" = "$PLUGIN_CHECK_WP_ENV_VERSION"
 
-            - name: Configure WordPress 7.1.3 for Plugin Check
+            - name: Configure WordPress 7.2 for Plugin Check
               env:
                   PLUGIN_DIR: ${{ github.workspace }}/plugin-check-build/ran-emailoctopus-jetpack-forms
               run: |
