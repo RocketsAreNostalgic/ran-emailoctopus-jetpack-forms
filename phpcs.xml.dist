@@ -3,6 +3,7 @@
 	<description>RAN WordPress plugin standards with repository-local support and identity policy.</description>
 	<file>includes</file>
 	<file>ran-emailoctopus-jetpack-forms.php</file>
+	<file>uninstall.php</file>
 	<file>tests</file>
 	<file>scripts</file>
 	<exclude-pattern>vendor/*</exclude-pattern>
