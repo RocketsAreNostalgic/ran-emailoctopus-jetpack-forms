@@ -807,15 +807,18 @@ final class Admin {
 		$forms       = EmailOctopusApi::get_forms();
 		$options     = array();
 
+		/* translators: Shown in place of an EmailOctopus form or list name that is empty. */
+		$untitled = __( 'Untitled', 'ran-emailoctopus-jetpack-forms' );
+
 		if ( ! is_wp_error( $forms ) ) {
 			foreach ( $forms as $form ) {
-				$form_id = (string) ( $form['id'] ?? '' );
-				$list_id = (string) ( $form['list_id'] ?? '' );
+				$form_id = $form['id'];
+				$list_id = $form['list_id'];
 				if ( '' !== $form_id ) {
-					$options[ 'form:' . $form_id ] = sprintf( /* translators: 1: form name, 2: form ID. */ __( 'Form: %1$s (%2$s)', 'ran-emailoctopus-jetpack-forms' ), (string) ( $form['name'] ?? __( 'Untitled', 'ran-emailoctopus-jetpack-forms' ) ), $form_id );
+					$options[ 'form:' . $form_id ] = sprintf( /* translators: 1: form name, 2: form ID. */ __( 'Form: %1$s (%2$s)', 'ran-emailoctopus-jetpack-forms' ), '' !== $form['name'] ? $form['name'] : $untitled, $form_id );
 				}
 				if ( '' !== $list_id ) {
-					$options[ 'list:' . $list_id ] = sprintf( /* translators: 1: list name, 2: list ID. */ __( 'List: %1$s (%2$s)', 'ran-emailoctopus-jetpack-forms' ), (string) ( $form['list_name'] ?? __( 'Untitled', 'ran-emailoctopus-jetpack-forms' ) ), $list_id );
+					$options[ 'list:' . $list_id ] = sprintf( /* translators: 1: list name, 2: list ID. */ __( 'List: %1$s (%2$s)', 'ran-emailoctopus-jetpack-forms' ), '' !== $form['list_name'] ? $form['list_name'] : $untitled, $list_id );
 				}
 			}
 		}

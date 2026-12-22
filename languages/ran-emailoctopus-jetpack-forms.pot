@@ -158,7 +158,7 @@ msgid "Assigned forms"
 msgstr ""
 
 #: includes/Admin.php:382
-#: includes/Admin.php:827
+#: includes/Admin.php:830
 #: includes/HealthCheck.php:288
 #: includes/HealthCheck.php:292
 #: includes/HealthCheck.php:298
@@ -364,130 +364,128 @@ msgstr ""
 msgid "%1$s (%2$s, %3$s)"
 msgstr ""
 
+#. translators: Shown in place of an EmailOctopus form or list name that is empty.
+#: includes/Admin.php:811
+msgid "Untitled"
+msgstr ""
+
 #. translators: 1: form name, 2: form ID.
-#: includes/Admin.php:815
+#: includes/Admin.php:818
 #, php-format
 msgid "Form: %1$s (%2$s)"
 msgstr ""
 
-#. translators: 1: form name, 2: form ID.
 #. translators: 1: list name, 2: list ID.
-#: includes/Admin.php:815
-#: includes/Admin.php:818
-msgid "Untitled"
-msgstr ""
-
-#. translators: 1: list name, 2: list ID.
-#: includes/Admin.php:818
+#: includes/Admin.php:821
 #, php-format
 msgid "List: %1$s (%2$s)"
 msgstr ""
 
 #. translators: %s: stored destination value.
-#: includes/Admin.php:824
+#: includes/Admin.php:827
 #, php-format
 msgid "Stored destination unavailable from API: %s"
 msgstr ""
 
-#: includes/Admin.php:829
-#: includes/Admin.php:848
+#: includes/Admin.php:832
+#: includes/Admin.php:851
 msgid "— Not configured —"
 msgstr ""
 
-#: includes/Admin.php:838
+#: includes/Admin.php:841
 msgid "The stored choice is preserved."
 msgstr ""
 
 #. translators: %s: stale source key.
-#: includes/Admin.php:852
-#: includes/Admin.php:899
+#: includes/Admin.php:855
+#: includes/Admin.php:902
 #, php-format
 msgid "Stored unavailable source: %s"
 msgstr ""
 
-#: includes/Admin.php:880
+#: includes/Admin.php:883
 msgid "Custom field mappings"
 msgstr ""
 
-#: includes/Admin.php:884
+#: includes/Admin.php:887
 msgid "Stored mappings remain available and will not be rewritten unless this stage is saved."
 msgstr ""
 
-#: includes/Admin.php:888
+#: includes/Admin.php:891
 msgid "No custom EmailOctopus fields are available for this destination."
 msgstr ""
 
-#: includes/Admin.php:893
+#: includes/Admin.php:896
 msgid "— Do not send —"
 msgstr ""
 
 #. translators: %s: EmailOctopus field tag.
-#: includes/Admin.php:905
+#: includes/Admin.php:908
 #, php-format
 msgid "Transform for %s"
 msgstr ""
 
-#: includes/Admin.php:920
+#: includes/Admin.php:923
 msgid "Pending confirmation message"
 msgstr ""
 
-#: includes/Admin.php:921
+#: includes/Admin.php:924
 msgid "Subscribed message"
 msgstr ""
 
-#: includes/Admin.php:922
+#: includes/Admin.php:925
 msgid "Existing subscriber message"
 msgstr ""
 
-#: includes/Admin.php:923
+#: includes/Admin.php:926
 msgid "Subscription failed message"
 msgstr ""
 
-#: includes/Admin.php:1018
+#: includes/Admin.php:1021
 msgid "Profile created. Dependent field choices have been refreshed from the saved forms."
 msgstr ""
 
-#: includes/Admin.php:1019
+#: includes/Admin.php:1022
 msgid "Identity and assignment saved. Dependent field choices have been refreshed."
 msgstr ""
 
-#: includes/Admin.php:1020
+#: includes/Admin.php:1023
 msgid "Profile behaviour saved."
 msgstr ""
 
-#: includes/Admin.php:1021
+#: includes/Admin.php:1024
 msgid "Profile deleted."
 msgstr ""
 
-#: includes/Admin.php:1022
+#: includes/Admin.php:1025
 msgid "Health check completed."
 msgstr ""
 
-#: includes/Admin.php:1025
+#: includes/Admin.php:1028
 msgid "The change was not saved."
 msgstr ""
 
-#: includes/Admin.php:1053
+#: includes/Admin.php:1056
 msgid "You are not allowed to manage integration profiles."
 msgstr ""
 
 #. translators: %s: EmailOctopus list ID.
-#: includes/Admin.php:1097
+#: includes/Admin.php:1100
 #, php-format
 msgid "List %s"
 msgstr ""
 
 #. translators: %s: EmailOctopus form ID.
-#: includes/Admin.php:1101
+#: includes/Admin.php:1104
 #, php-format
 msgid "Form %s"
 msgstr ""
 
-#: includes/Admin.php:1103
+#: includes/Admin.php:1106
 msgid "Not configured"
 msgstr ""
 
-#: includes/Admin.php:1109
+#: includes/Admin.php:1112
 msgid "None"
 msgstr ""
 
