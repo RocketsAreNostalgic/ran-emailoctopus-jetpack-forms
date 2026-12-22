@@ -24,7 +24,7 @@
 		"phpstan/phpstan": "^2.1",
 		"phpunit/phpunit": "^9.6",
 		"ran/admin-shell": "1.0.0",
-		"ran/coding-standards": "dev-main",
+		"rocketsarenostalgic/coding-standards": "^2.0",
 		"wp-phpunit/wp-phpunit": "^6.8",
 		"yoast/phpunit-polyfills": "^3.1"
 	},
