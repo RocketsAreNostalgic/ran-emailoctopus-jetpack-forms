@@ -3,7 +3,6 @@
 /tests export-ignore
 /vendor export-ignore
 /.distignore export-ignore
-/.eslintrc.json export-ignore
 /.gitattributes export-ignore
 /.gitignore export-ignore
 /.prettierignore export-ignore
@@ -17,4 +16,4 @@
 /pnpm-workspace.yaml export-ignore
 /scripts export-ignore
 /tests export-ignore
-/wordpress-org-assets export-ignore
+/wordpress-org export-ignore

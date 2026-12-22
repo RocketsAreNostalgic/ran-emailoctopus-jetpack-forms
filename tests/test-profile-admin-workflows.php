@@ -563,6 +563,50 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		$this->assertStringNotContainsString( 'value="extra"', $markup );
 	}
 
+	/** A form or list without a name in EmailOctopus is still labelled. */
+	public function test_unnamed_destinations_are_labelled_untitled() {
+		$id = $this->create_profile( 'Unnamed destination', array( $this->create_saved_form() ) );
+		update_option( 'emailoctopus_api_key', 'test-api-key' );
+		$http_mock = static function ( $preempt, $args, $url ) {
+			unset( $preempt, $args );
+			$body = false !== strpos( $url, '/lists/' )
+				? array( 'name' => '' )
+				: array(
+					'data' => array(
+						array(
+							'id'      => 'form-one',
+							'name'    => '',
+							'list_id' => 'list-one',
+						),
+					),
+				);
+
+			return array(
+				'headers'  => array(),
+				'body'     => wp_json_encode( $body ),
+				'response' => array(
+					'code'    => 200,
+					'message' => 'OK',
+				),
+				'cookies'  => array(),
+			);
+		};
+		add_filter( 'pre_http_request', $http_mock, 10, 3 );
+		$_GET = array(
+			'page'       => Admin::PAGE_SLUG,
+			'tab'        => 'settings',
+			'view'       => 'edit',
+			'profile_id' => $id,
+		);
+		ob_start();
+		Admin::render_page();
+		$markup = ob_get_clean();
+		remove_filter( 'pre_http_request', $http_mock, 10 );
+
+		$this->assertStringContainsString( 'Form: Untitled (form-one)', $markup );
+		$this->assertStringContainsString( 'List: Untitled (list-one)', $markup );
+	}
+
 	/** Provider failure keeps stored destination and mapping controls visible. */
 	public function test_remote_failure_preserves_stored_destination_and_mapping_markup() {
 		$form_id = $this->create_saved_form();

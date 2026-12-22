@@ -3,7 +3,6 @@
 node_modules
 tests
 vendor
-.eslintrc.json
 .prettierignore
 stylelint.config.mjs
 composer.json
@@ -15,4 +14,4 @@ phpcs.xml.dist
 phpunit.xml.dist
 scripts
 tests/wp-tests-config.php.template
-wordpress-org-assets
+wordpress-org
