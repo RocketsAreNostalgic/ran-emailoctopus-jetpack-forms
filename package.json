@@ -58,7 +58,7 @@
 	"volta": {
 		"node": "24.21.0"
 	},
-	"packageManager": "pnpm@11.5.2",
+	"packageManager": "pnpm@11.13.1",
 	"npmpackagejsonlint": {
 		"extends": "@wordpress/npm-package-json-lint-config"
 	}

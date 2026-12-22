@@ -39,8 +39,9 @@ pnpm run release:verify
 - [ ] Confirm routine deployment remains disabled in `wordpress-org/deployment.json` until the WordPress.org slug is assigned and the first approved submission is complete.
 - [ ] Confirm the protected deployment workflow downloads the GitHub release assets before SVN staging and that `/assets` sync is only used deliberately.
 
-- [ ] Run Plugin Check against the unpacked release ZIP, matching the
-      `.github/workflows/quality.yml` release job.
+- [ ] Confirm Plugin Check passed on the release ZIP in Quality, with any
+      accepted findings listed and explained in
+      `.github/plugin-check-exceptions.json`.
 - [ ] Install the exact GitHub release ZIP into a fresh WordPress site with Jetpack active
       and verify activation, pattern insertion, zero-profile state, profile
       creation, both editor stages, multiple assigned forms beside an unassigned

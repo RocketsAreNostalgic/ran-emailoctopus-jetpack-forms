@@ -17,10 +17,11 @@ permissions:
 jobs:
     baseline:
         if: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
-        uses: RocketsAreNostalgic/.github/.github/workflows/quality-wordpress-plugin.yml@72a90b5826db37d1e94cdcdcf3374ccf58c0aa7d # accepted quality-v1 provider
+        uses: RocketsAreNostalgic/.github/.github/workflows/quality-wordpress-plugin.yml@2f91a8042d57030ccbd7cae8747f80ab623c0dd2 # accepted quality-v1 provider
         with:
             php-version: '8.3'
-            pnpm-version: '11.5.2'
+            node-version-file: .node-version
+            pnpm-version: '11.13.1'
 
     quality:
         name: Quality and release artifact
@@ -43,23 +44,8 @@ jobs:
               shell: bash
               run: test "$(git rev-parse HEAD)" = "$RAN_SOURCE_SHA"
 
-            # Blacksmith PHP provisioning can stall upstream. Keep both attempts
-            # within one five-minute budget; the retry uses the same runner.
-            - name: Set up PHP (bounded first attempt)
-              id: php
+            - name: Set up PHP
               uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
-              continue-on-error: true
-              timeout-minutes: 2
-              with:
-                  php-version: '8.3'
-                  coverage: none
-                  extensions: zip
-                  tools: composer:v2, wp-cli:2.12.0
-
-            - name: Retry PHP setup once
-              if: steps.php.outcome == 'failure'
-              uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
-              timeout-minutes: 3
               with:
                   php-version: '8.3'
                   coverage: none
@@ -68,11 +54,11 @@ jobs:
 
             - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
               with:
-                  version: 11.5.2
+                  version: 11.13.1
 
             - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
               with:
-                  node-version-file: package.json
+                  node-version-file: .node-version
                   cache: pnpm
 
             - name: Install development dependencies
@@ -223,21 +209,8 @@ jobs:
               shell: bash
               run: test "$(git rev-parse HEAD)" = '${{ needs.quality.outputs.source-sha }}'
 
-            - name: Set up PHP (bounded first attempt)
-              id: php
+            - name: Set up PHP
               uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
-              continue-on-error: true
-              timeout-minutes: 2
-              with:
-                  php-version: ${{ matrix.php }}
-                  coverage: none
-                  extensions: mysqli, zip
-                  tools: composer:v2, wp-cli:2.12.0
-
-            - name: Retry PHP setup once
-              if: steps.php.outcome == 'failure'
-              uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
-              timeout-minutes: 3
               with:
                   php-version: ${{ matrix.php }}
                   coverage: none
@@ -310,121 +283,12 @@ jobs:
               run: bash scripts/check-multisite-install.sh /tmp/ran-emailoctopus-jetpack-forms-release-wordpress
 
     plugin-check:
-        name: Plugin Check
         needs: quality
-        runs-on: ubuntu-24.04
-        env:
-            PLUGIN_CHECK_CORE_REF: WordPress/WordPress#7.2
-            PLUGIN_CHECK_SLUG: ran-emailoctopus-jetpack-forms
-            PLUGIN_CHECK_WP_ENV_VERSION: 11.13.0
-        steps:
-            - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-              with:
-                  persist-credentials: false
-                  ref: ${{ needs.quality.outputs.source-sha }}
-
-            - name: Verify exact source checkout
-              shell: bash
-              run: test "$(git rev-parse HEAD)" = '${{ needs.quality.outputs.source-sha }}'
-
-            - name: Download the canonical release assets
-              uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-              with:
-                  name: ${{ needs.quality.outputs.artifact-name }}
-                  path: dist
-
-            - name: Extract the tested archive
-              run: mkdir plugin-check-build && unzip -q "dist/ran-emailoctopus-jetpack-forms-${{ needs.quality.outputs.version }}.zip" -d plugin-check-build
-
-            # WordPress.org can advertise a release before its matching Git mirror
-            # tag exists. Pin both wp-env and Core so Plugin Check remains releasable
-            # during that propagation window.
-            - name: Check out the pinned Plugin Check result processor
-              uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-              with:
-                  repository: WordPress/plugin-check-action
-                  ref: 98a1788320d0add90df2d8183934ecccbc4e05d2
-                  path: .plugin-check-action
-                  persist-credentials: false
-
-            - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
-              with:
-                  node-version: '24.21.0'
-
-            - name: Install the pinned wp-env runtime
-              run: |
-                  npm --global --no-fund --no-audit install "@wordpress/env@${PLUGIN_CHECK_WP_ENV_VERSION}"
-                  test "$(npm --global list @wordpress/env --depth=0 --json | jq -er '.dependencies["@wordpress/env"].version')" = "$PLUGIN_CHECK_WP_ENV_VERSION"
-
-            - name: Configure WordPress 7.2 for Plugin Check
-              env:
-                  PLUGIN_DIR: ${{ github.workspace }}/plugin-check-build/ran-emailoctopus-jetpack-forms
-              run: |
-                  jq -n \
-                    --arg core "$PLUGIN_CHECK_CORE_REF" \
-                    --arg path "$PLUGIN_DIR" \
-                    --arg slug "$PLUGIN_CHECK_SLUG" \
-                    '{core: $core, port: 8880, testsEnvironment: false, mappings: {("wp-content/plugins/" + $slug): $path}}' > .wp-env.json
-                  test "$(jq -er '.core' .wp-env.json)" = "$PLUGIN_CHECK_CORE_REF"
-
-            - name: Start the pinned Plugin Check environment
-              timeout-minutes: 10
-              run: |
-                  set -euo pipefail
-                  for attempt in 1 2 3; do
-                      if wp-env start --update && wp-env run cli wp cli info; then
-                          exit 0
-                      fi
-                      if [[ "$attempt" == 3 ]]; then
-                          exit 1
-                      fi
-                      wp-env destroy --force || true
-                  done
-
-            - name: Read back the pinned Plugin Check WordPress version
-              run: wp-env run cli wp eval 'if ( "7.2" !== get_bloginfo( "version" ) ) { WP_CLI::error( "Unexpected Plugin Check WordPress version." ); } echo get_bloginfo( "version" );'
-
-            - name: Run Plugin Check
-              id: plugin-check
-              continue-on-error: true
-              env:
-                  RESULTS_FILE: ${{ runner.temp }}/plugin-check-results.txt
-              run: |
-                  set -euo pipefail
-                  wp-env run cli wp plugin install plugin-check --activate
-                  dependencies="$(wp-env run cli wp plugin get "$PLUGIN_CHECK_SLUG" --field=requires_plugins | tr ',' ' ')"
-                  if [[ -n "$dependencies" ]]; then
-                      # WordPress owns these dependency slugs; word splitting is intentional.
-                      # shellcheck disable=SC2086
-                      wp-env run cli wp plugin install --activate $dependencies
-                  fi
-                  wp-env run cli wp plugin activate "$PLUGIN_CHECK_SLUG"
-                  wp-env run cli wp plugin check "$PLUGIN_CHECK_SLUG" \
-                    --format=json \
-                    --require=./wp-content/plugins/plugin-check/cli.php > "$RESULTS_FILE"
-                  cat "$RESULTS_FILE"
-
-            - name: Process Plugin Check results
-              if: always()
-              env:
-                  INPUT_REPO_TOKEN: ${{ github.token }}
-                  RESULTS_FILE: ${{ runner.temp }}/plugin-check-results.txt
-                  STRICT: 'false'
-              run: |
-                  node .plugin-check-action/dist/index.js "$RESULTS_FILE"
-                  test '${{ steps.plugin-check.outcome }}' = success
-
-            - name: Upload Plugin Check results
-              if: always()
-              uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-              with:
-                  name: plugin-check-results
-                  path: ${{ runner.temp }}/plugin-check-results.txt
-                  if-no-files-found: ignore
-
-            - name: Destroy the pinned Plugin Check environment
-              if: always()
-              run: wp-env destroy --force
+        uses: RocketsAreNostalgic/.github/.github/workflows/plugin-check.yml@2f91a8042d57030ccbd7cae8747f80ab623c0dd2
+        with:
+            artifact-name: ${{ needs.quality.outputs.artifact-name }}
+            plugin-slug: ran-emailoctopus-jetpack-forms
+            level: directory
 
     quality-gate:
         name: quality
@@ -434,7 +298,7 @@ jobs:
             - quality
             - compatibility
             - plugin-check
-        runs-on: ubuntu-latest
+        runs-on: ubuntu-24.04
         steps:
             - name: Require all ordinary quality lanes
               env:
