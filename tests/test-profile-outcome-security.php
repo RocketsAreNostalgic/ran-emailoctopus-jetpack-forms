@@ -159,11 +159,10 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Outcome_Security_Test extends WP_Un
 		$this->go_to( get_permalink( $page_id ) );
 		$this->assertSame( '', SubmissionMessages::render_shortcode() );
 
-		$_GET[ SubmissionMessages::RESULT_QUERY_ARG ] = 'invalid';
-		$this->assertSame( '', SubmissionMessages::render_shortcode() );
-
-		$_GET[ SubmissionMessages::RESULT_QUERY_ARG ] = str_repeat( 'A', 32 );
-		$this->assertSame( '', SubmissionMessages::render_shortcode() );
+		foreach ( array( 'invalid', str_repeat( 'A', 32 ) ) as $token ) {
+			$_GET[ SubmissionMessages::RESULT_QUERY_ARG ] = $token;
+			$this->assertSame( '', SubmissionMessages::render_shortcode(), $token );
+		}
 	}
 
 	/**
@@ -189,7 +188,7 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Outcome_Security_Test extends WP_Un
 
 		SubmissionMessages::disable_cache_for_result();
 
-		$this->assertTrue( defined( 'DONOTCACHEPAGE' ) );
+		$this->assertTrue( constant( 'DONOTCACHEPAGE' ) );
 		$this->assertNotFalse( get_transient( SubmissionMessages::RESULT_TRANSIENT_PREFIX . $token ) );
 	}
 

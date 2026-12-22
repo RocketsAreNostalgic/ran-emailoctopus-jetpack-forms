@@ -158,7 +158,7 @@ final class SubmissionMessages {
 		}
 
 		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
-			define( 'DONOTCACHEPAGE', true );
+			define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Caching plugins look for this exact name.
 		}
 
 		nocache_headers();

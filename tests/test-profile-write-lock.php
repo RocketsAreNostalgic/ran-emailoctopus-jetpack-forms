@@ -8,6 +8,8 @@
 use RAN\EmailOctopusJetpackForms\OptionMutex;
 use RAN\EmailOctopusJetpackForms\Settings;
 
+require_once __DIR__ . '/class-options-table-double.php';
+
 /**
  * Verify that direct option-row locking cannot lose ownership.
  */
@@ -27,97 +29,10 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Write_Lock_Test extends WP_UnitTest
 	/**
 	 * Build an in-memory wpdb double for the mutex's direct option-table queries.
 	 *
-	 * @return \wpdb
+	 * @return RAN_EmailOctopus_Jetpack_Forms_Options_Table_Double
 	 */
 	private function database() {
-		return new class() extends \wpdb {
-			/** @var string */
-			public $options = 'wp_options';
-
-			/** @var array<string,array{option_value:string,autoload:string}> */
-			public $rows = array();
-
-			/** @var array<int,array{0:string,1:array<int,mixed>}> */
-			public $queries = array();
-
-			/** @var bool */
-			public $fail_compare_and_swap = false;
-
-			/** @var string */
-			public $insert_payload_override = '';
-
-			/** @var string */
-			public $compare_and_swap_payload_override = '';
-
-			/** @return void */
-			public function __construct() {}
-
-			/**
-			 * @param string $query Query template.
-			 * @param mixed  ...$args Query arguments.
-			 * @return array{0:string,1:array<int,mixed>}
-			 */
-			public function prepare( $query, ...$args ) {
-				return array( $query, $args );
-			}
-
-			/**
-			 * @param array{0:string,1:array<int,mixed>} $query Prepared query.
-			 * @return int
-			 */
-			public function query( $query ) {
-				$this->queries[] = $query;
-				$sql             = $query[0];
-				$args            = $query[1];
-
-				if ( 0 === strpos( $sql, 'INSERT IGNORE' ) ) {
-					if ( isset( $this->rows[ $args[0] ] ) ) {
-						return 0;
-					}
-
-					$this->rows[ $args[0] ] = array(
-						'option_value' => '' === $this->insert_payload_override ? $args[1] : $this->insert_payload_override,
-						'autoload'     => $args[2],
-					);
-					return 1;
-				}
-
-				if ( 0 === strpos( $sql, 'UPDATE' ) ) {
-					if ( $this->fail_compare_and_swap || ! isset( $this->rows[ $args[2] ] ) || $args[3] !== $this->rows[ $args[2] ]['option_value'] ) {
-						return 0;
-					}
-
-					$this->rows[ $args[2] ] = array(
-						'option_value' => '' === $this->compare_and_swap_payload_override ? $args[0] : $this->compare_and_swap_payload_override,
-						'autoload'     => $args[1],
-					);
-					return 1;
-				}
-
-				if ( 0 === strpos( $sql, 'DELETE' ) ) {
-					if ( ! isset( $this->rows[ $args[0] ] ) || $args[1] !== $this->rows[ $args[0] ]['option_value'] ) {
-						return 0;
-					}
-
-					unset( $this->rows[ $args[0] ] );
-					return 1;
-				}
-
-				return 0;
-			}
-
-			/**
-			 * @param array{0:string,1:array<int,mixed>}|null $query Prepared query.
-			 * @param int                                      $x Column offset.
-			 * @param int                                      $y Row offset.
-			 * @return string|null
-			 */
-			public function get_var( $query = null, $x = 0, $y = 0 ) {
-				$this->queries[] = $query;
-
-				return is_array( $query ) ? ( $this->rows[ $query[1][0] ]['option_value'] ?? null ) : null;
-			}
-		};
+		return new RAN_EmailOctopus_Jetpack_Forms_Options_Table_Double();
 	}
 	/**
 	 * Build a valid raw lock payload.
@@ -199,7 +114,7 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Write_Lock_Test extends WP_UnitTest
 		$this->assertTrue( $mutex->is_owner( 'new-owner' ) );
 		$this->assertSame( 'no', $database->rows[ $name ]['autoload'] );
 		$this->assertSame( 'new-owner', json_decode( $database->rows[ $name ]['option_value'], true )['token'] );
-		$this->assertStringStartsWith( 'UPDATE', $database->queries[2][0] );
+		$this->assertStringStartsWith( 'UPDATE', $database->recorded[2][0] );
 	}
 
 	/**

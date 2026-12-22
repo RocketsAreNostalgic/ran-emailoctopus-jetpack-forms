@@ -472,7 +472,7 @@ final class Admin {
 					<?php wp_nonce_field( 'ran_emailoctopus_jetpack_forms_create_profile' ); ?>
 				<?php else : ?>
 					<input type="hidden" name="profile_id" value="<?php echo esc_attr( $profile_id ); ?>" />
-					<input type="hidden" name="profile_revision" value="<?php echo esc_attr( $revision ); ?>" />
+					<input type="hidden" name="profile_revision" value="<?php echo esc_attr( (string) $revision ); ?>" />
 					<?php wp_nonce_field( 'ran_emailoctopus_jetpack_forms_save_identity_' . $profile_id ); ?>
 				<?php endif; ?>
 				<p>
@@ -502,7 +502,7 @@ final class Admin {
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="ran_emailoctopus_jetpack_forms_save_profile_behaviour" />
 				<input type="hidden" name="profile_id" value="<?php echo esc_attr( $profile_id ); ?>" />
-				<input type="hidden" name="profile_revision" value="<?php echo esc_attr( (int) $profile['revision'] ); ?>" />
+				<input type="hidden" name="profile_revision" value="<?php echo esc_attr( (string) (int) $profile['revision'] ); ?>" />
 				<?php wp_nonce_field( 'ran_emailoctopus_jetpack_forms_save_behaviour_' . $profile_id ); ?>
 				<?php self::render_source_select( 'email_source', __( 'Email source', 'ran-emailoctopus-jetpack-forms' ), $email, (string) ( $values['email_source'] ?? '' ) ); ?>
 				<?php self::render_source_select( 'consent_source', __( 'Newsletter consent source', 'ran-emailoctopus-jetpack-forms' ), $optin, (string) ( $values['consent_source'] ?? '' ) ); ?>
@@ -550,7 +550,7 @@ final class Admin {
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="ran_emailoctopus_jetpack_forms_delete_profile" />
 				<input type="hidden" name="profile_id" value="<?php echo esc_attr( $profile_id ); ?>" />
-				<input type="hidden" name="profile_revision" value="<?php echo esc_attr( $profile->get_revision() ); ?>" />
+				<input type="hidden" name="profile_revision" value="<?php echo esc_attr( (string) $profile->get_revision() ); ?>" />
 				<?php wp_nonce_field( 'ran_emailoctopus_jetpack_forms_delete_profile_' . $profile_id ); ?>
 				<?php submit_button( __( 'Delete profile', 'ran-emailoctopus-jetpack-forms' ), 'delete' ); ?>
 				<a href="<?php echo esc_url( self::page_url() ); ?>"><?php esc_html_e( 'Cancel', 'ran-emailoctopus-jetpack-forms' ); ?></a>
@@ -638,7 +638,7 @@ final class Admin {
 				?>
 				<div class="ran-form-choice">
 					<label>
-					<input name="profile[form_ids][]" type="checkbox" value="<?php echo esc_attr( $form_id ); ?>" <?php checked( in_array( $form_id, $selected, true ) ); ?> <?php disabled( $disabled ); ?> />
+					<input name="profile[form_ids][]" type="checkbox" value="<?php echo esc_attr( (string) $form_id ); ?>" <?php checked( in_array( $form_id, $selected, true ) ); ?> <?php disabled( $disabled ); ?> />
 					<?php echo esc_html( sprintf( '%s (#%d)', $label, $form_id ) ); ?>
 					<?php
 					if ( $disabled ) :
