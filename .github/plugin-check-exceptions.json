@@ -1,0 +1,28 @@
+[
+	{
+		"code": "unexpected_markdown_file",
+		"file": "THIRD-PARTY.md",
+		"reason": "The release ZIP ships this file on purpose. It says where the bundled EmailOctopus and Jetpack logos came from and who owns them, and README.md in the same ZIP links to it."
+	},
+	{
+		"code": "WordPress.DB.DirectDatabaseQuery.DirectQuery",
+		"file": "includes/Admin.php",
+		"reason": "The profile editor lists the content that uses each saved form. It finds that content by looking for a form reference or a contact form shortcode in post_content, and WP_Query can't search for either of two exact strings. The query is prepared and only reads."
+	},
+	{
+		"code": "WordPress.DB.DirectDatabaseQuery.NoCaching",
+		"file": "includes/Admin.php",
+		"reason": "The same query runs once when an administrator opens the profile editor. It isn't cached so the list always matches the current content."
+	},
+	{
+		"code": "WordPress.Security.ValidatedSanitizedInput.InputNotSanitized",
+		"file": "includes/Admin.php",
+		"count": 2,
+		"reason": "posted_profile_input() returns the raw profile array, and Settings sanitizes each field by its own type before saving. Rejected input is kept for up to 10 minutes to refill the form, where it's escaped. posted_revision() only accepts a positive whole number and returns 0 for anything else."
+	},
+	{
+		"code": "WordPress.DB.DirectDatabaseQuery.DirectQuery",
+		"file": "includes/Settings.php",
+		"reason": "initialize_store() uses INSERT IGNORE so two requests at once can't overwrite saved profiles with an empty store. add_option() updates the row if another request has just created it. The option caches are cleared straight after."
+	}
+]

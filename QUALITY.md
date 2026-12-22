@@ -43,6 +43,13 @@ proves packaging changes fail until the analysis scope is updated. Imported
 or excluded PHPStan paths require review. The check does not alter the archive,
 the blocking level-3 floor or installed behavior tests.
 
+## Plugin Check
+
+CI runs Plugin Check on the release ZIP through the shared
+[Plugin Check workflow](https://github.com/RocketsAreNostalgic/.github/blob/main/docs/quality/QUALITY_WORKFLOWS.md#plugin-check),
+and fails on errors and warnings. `.github/plugin-check-exceptions.json` lists
+the accepted findings and why each one is needed.
+
 ## Syntax and formatter acceptance
 
 The syntax runner now rejects an empty selection and remains NUL-delimited.

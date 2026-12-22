@@ -103,9 +103,11 @@ This repository uses the RAN `wordpress-plugin` quality profile.
   run without provisioning WordPress. WordPress integration PHPUnit remains
   owned by the compatibility matrix.
 - `pnpm check` is the deterministic frontend quality contract.
-- Release-artifact verification, WordPress/Jetpack compatibility, and Plugin
-  Check remain repository-owned specialist gates. Shared quality adoption must
-  not remove or weaken them.
+- Release-artifact verification, WordPress/Jetpack compatibility, and the
+  accepted findings in `.github/plugin-check-exceptions.json` remain
+  repository-owned. Shared quality adoption must not remove or weaken them.
+  Plugin Check runs through the shared `plugin-check.yml` at its `directory`
+  level.
 
 ## Git and commits
 
