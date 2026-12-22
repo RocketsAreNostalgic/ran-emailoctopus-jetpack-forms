@@ -5,7 +5,7 @@
  * @package RAN_EmailOctopus_Jetpack_Forms
  */
 
-namespace Automattic\Jetpack\Forms\ContactForm;
+namespace Automattic\Jetpack\Forms\ContactForm; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedNamespaceFound -- Stands in for Jetpack's own class.
 
 if ( ! class_exists( Feedback::class ) ) {
 	/**

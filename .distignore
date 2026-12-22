@@ -5,7 +5,7 @@ tests
 vendor
 .eslintrc.json
 .prettierignore
-.stylelintrc.json
+stylelint.config.mjs
 composer.json
 composer.lock
 package.json

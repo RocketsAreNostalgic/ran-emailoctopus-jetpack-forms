@@ -18,13 +18,14 @@
 	},
 	"require-dev": {
 		"php-stubs/wordpress-stubs": "~6.8.0",
+		"php-stubs/wp-cli-stubs": "~2.12.0",
 		"phpcompatibility/php-compatibility": "10.0.0-alpha2",
 		"phpcompatibility/phpcompatibility-paragonie": "2.0.0-alpha2",
 		"phpcompatibility/phpcompatibility-wp": "3.0.0-alpha2",
 		"phpstan/phpstan": "^2.1",
 		"phpunit/phpunit": "^9.6",
 		"ran/admin-shell": "1.0.0",
-		"ran/coding-standards": "dev-main",
+		"rocketsarenostalgic/coding-standards": "^2.0",
 		"wp-phpunit/wp-phpunit": "^6.8",
 		"yoast/phpunit-polyfills": "^3.1"
 	},
@@ -39,11 +40,11 @@
 			"@admin-shell:check",
 			"@lint:syntax",
 			"@standards",
-			"@test:quality",
+			"@test",
 			"@analyze"
 		],
 		"analyze": "@php vendor/bin/phpstan analyse --configuration=phpstan.neon.dist --no-progress --memory-limit=1G",
-		"test:quality": [
+		"test": [
 			"bash tests/php-syntax-contract.sh",
 			"python3 tests/standards-contract.py"
 		]

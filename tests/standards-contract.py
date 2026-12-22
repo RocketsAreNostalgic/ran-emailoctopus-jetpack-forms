@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory(prefix="emailoctopus-standards-") as directory:
         path = root / relative
         original = path.read_bytes()
         try:
-            path.write_bytes(original + b"\n$quality_probe = array(1,2);\n")
+            path.write_bytes(original + b"\n$ran_emailoctopus_jetpack_forms_quality_probe = array(1,2);\n")
             result = run()
             require(result.returncode != 0, relative)
             result = run("phpcbf")

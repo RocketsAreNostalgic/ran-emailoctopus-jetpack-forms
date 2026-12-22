@@ -342,7 +342,7 @@ final class JetpackForms {
 	private static function get_feedback_form_id( $feedback_id ) {
 		$class_name = '\\Automattic\\Jetpack\\Forms\\ContactForm\\Feedback';
 
-		if ( ! class_exists( $class_name ) || ! method_exists( $class_name, 'get' ) ) {
+		if ( ! class_exists( $class_name ) || ! method_exists( $class_name, 'get' ) ) { // @phpstan-ignore function.alreadyNarrowedType (Analysis sees the test double. Older Jetpack versions lack this method.)
 			return null;
 		}
 

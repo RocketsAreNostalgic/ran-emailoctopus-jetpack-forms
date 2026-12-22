@@ -97,9 +97,9 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Public_Contract_Test extends WP_Uni
 		$this->assertSame( $this->filters, $matches[1] );
 		$this->assertStringNotContainsString( 'ran_octopus_forms', $source );
 		$this->assertStringNotContainsString( 'ran_forms_settings', $source );
-		$this->assertFalse( method_exists( Settings::class, 'normalize_target_form_ids' ) );
-		$this->assertFalse( method_exists( Settings::class, 'get_target_form_ids' ) );
-		$this->assertFalse( method_exists( IntegrationResolver::class, 'get_target_form_ids' ) );
+		$this->assertFalse( ( new ReflectionClass( Settings::class ) )->hasMethod( 'normalize_target_form_ids' ) );
+		$this->assertFalse( ( new ReflectionClass( Settings::class ) )->hasMethod( 'get_target_form_ids' ) );
+		$this->assertFalse( ( new ReflectionClass( IntegrationResolver::class ) )->hasMethod( 'get_target_form_ids' ) );
 	}
 
 	/**

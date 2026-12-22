@@ -84,7 +84,7 @@ final class EmailOctopusApi {
 			array_filter(
 				$normalized,
 				static function ( $form ) {
-					return is_array( $form ) && '' !== ( $form['id'] ?? '' );
+					return '' !== $form['id'];
 				}
 			)
 		);
