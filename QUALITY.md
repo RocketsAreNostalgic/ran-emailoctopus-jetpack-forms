@@ -7,32 +7,32 @@ migration; new quality work does not reopen that migration.
 
 ## Blocking analysis
 
-`composer analyze` runs PHPStan at an initial blocking level 3, PHP 8.0 target
-and 1 GB ceiling. A measured 512 MB run exhausted memory; the 1 GB run completed.
-Direct analysis covers the plugin entrypoint, `uninstall.php` and every PHP file in `includes/`,
-including the generated Admin Shell copy. Locked WordPress 6.8-generation stubs
-provide symbols; analysis-only bootstrap constants model runtime-derived paths
-and the WordPress duration constant without executing hooks. There is no baseline,
-ignored diagnostic, runtime change or change to existing locked package entries.
-`composer check` adds this non-mutating analysis to syntax and standards.
+`composer analyze` runs PHPStan at blocking level 5, with a PHP 8.0 target and a
+1 GB ceiling. A measured 512 MB run exhausted memory. It covers every maintained
+PHP file: the plugin entrypoint, `uninstall.php`, `includes/` with the generated
+Admin Shell copy, `scripts/`, and `tests/` with the test configuration template.
+Locked WordPress 6.8-generation and WP-CLI stubs and the WordPress test library
+provide symbols. Analysis-only bootstrap constants model runtime-derived paths
+and the WordPress duration constant without executing hooks.
 
-A higher-level probe is retained as follow-up, not silently suppressed: level 4/5
-encounters defensive checks of external/PHPDoc-shaped data, optional Jetpack
-`method_exists` contracts without the installed host, and integer values passed
-to WordPress escaping functions. Resolve those with the existing installed-host
-behavior tests before changing source or raising the floor. Do not remove
-runtime guards to satisfy an analyzer. This initial floor does not claim level 5.
+`treatPhpDocTypesAsCertain` is off because PHPDoc doesn't enforce types at
+runtime, so guards on data from outside the plugin stay in place. There is no
+baseline. Two inline ignores of `function.alreadyNarrowedType`, in
+`IntegrationResolver::supports_portable_forms()` and
+`JetpackForms::get_feedback_form_id()`, keep the `method_exists` checks for older
+Jetpack versions: analysis sees the test double, which always has the methods.
 
 ## Scope and retained tests
 
-PHPCS/PHPCBF select the same entrypoint, `uninstall.php`, includes, tests and installed-host smoke script with the shared
-RANWordPressPlugin rules, local identity and compatibility range. There is no
+PHPCS/PHPCBF select every PHP file outside `vendor/` and `node_modules/` with the
+shared RANWordPressPlugin rules, local text domain, global prefixes and
+compatibility range. `phpcs.xml.dist` and inline annotations give the reason for
+each `PrefixAllGlobals` exception. There is no
 PHP-CS-Fixer to retire. The generated Admin Shell also retains its immutable
 package/provenance check; its locked source reference does not move here.
 
 PHPUnit and `scripts/smoke-saved-form.php` require installed WordPress/Jetpack;
-they retain syntax and native integration/smoke execution rather than being
-represented as isolated production analysis. PHPUnit runs on a single site and,
+static analysis covers them, but doesn't replace running them there. PHPUnit runs on a single site and,
 with `WP_MULTISITE=1`, on a network. Runtime analysis covers all shipped
 PHP. Syntax failure controls, formatter repeatability and final native/review/
 merge evidence are separately recorded in #36; UI work remains deferred.
@@ -41,7 +41,7 @@ The native Quality job now compares PHP files in the finished release ZIP with
 direct PHPStan paths. A disposable ZIP containing an uncovered root PHP file
 proves packaging changes fail until the analysis scope is updated. Imported
 or excluded PHPStan paths require review. The check does not alter the archive,
-the blocking level-3 floor or installed behavior tests.
+the blocking level-5 floor or installed behavior tests.
 
 ## Plugin Check
 
@@ -53,7 +53,7 @@ the accepted findings and why each one is needed.
 ## Syntax and formatter acceptance
 
 The syntax runner now rejects an empty selection and remains NUL-delimited.
-`test:quality` uses the real runner/parser in disposable fixtures to prove malformed
+`composer test` uses the real runner/parser in disposable fixtures to prove malformed
 PHP, shell-sensitive filenames, dependency/Git pruning, partial-discovery failure
 and PHP-process failure behavior. Config-driven PHPCS/PHPCBF tests cover the
 entrypoint, runtime, tests and installed-host smoke script, prove formatting

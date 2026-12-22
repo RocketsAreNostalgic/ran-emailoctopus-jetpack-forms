@@ -91,7 +91,7 @@ an unnecessary regeneration.
 
 This repository uses the RAN `wordpress-plugin` quality profile.
 
-- `ran/coding-standards` owns the organisation-wide PHP, WordPress Coding
+- `rocketsarenostalgic/coding-standards` owns the organisation-wide PHP, WordPress Coding
   Standards, and PHPCompatibility ancestry. This repository continues to own
   its PHP and WordPress support ranges, source paths, text domain, identity,
   fixtures, and justified PHPCS exceptions.

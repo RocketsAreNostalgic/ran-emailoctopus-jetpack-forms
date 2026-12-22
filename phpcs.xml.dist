@@ -1,12 +1,10 @@
 <?xml version="1.0"?>
 <ruleset name="RAN EmailOctopus for Jetpack Forms">
 	<description>RAN WordPress plugin standards with repository-local support and identity policy.</description>
-	<file>includes</file>
-	<file>ran-emailoctopus-jetpack-forms.php</file>
-	<file>uninstall.php</file>
-	<file>tests</file>
-	<file>scripts</file>
-	<exclude-pattern>vendor/*</exclude-pattern>
+	<file>.</file>
+	<!-- Relative patterns, so a parent directory's name can't exclude the whole repository. -->
+	<exclude-pattern type="relative">^vendor/*</exclude-pattern>
+	<exclude-pattern type="relative">^node_modules/*</exclude-pattern>
 	<arg name="extensions" value="php,template/php"/>
 	<arg name="basepath" value="."/>
 	<arg name="colors"/>
@@ -26,5 +24,24 @@
 				<element value="ran-emailoctopus-jetpack-forms"/>
 			</property>
 		</properties>
+	</rule>
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="ran_emailoctopus_jetpack_forms"/>
+				<element value="RAN\EmailOctopusJetpackForms"/>
+			</property>
+		</properties>
+	</rule>
+
+	<rule ref="Generic.CodeAnalysis.UnusedFunctionParameter"/>
+	<!-- The generated Admin Shell view keeps its own prefix, and admin-shell:check proves its bytes. WP-CLI runs the smoke script inside a method, so its variables aren't global. -->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound">
+		<exclude-pattern >*/includes/generated/ran-admin-shell\.php</exclude-pattern>
+		<exclude-pattern >*/scripts/smoke-saved-form\.php</exclude-pattern>
+	</rule>
+	<!-- WordPress chooses the constant names in its test configuration. -->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound">
+		<exclude-pattern >*/tests/wp-tests-config\.php\.template</exclude-pattern>
 	</rule>
 </ruleset>

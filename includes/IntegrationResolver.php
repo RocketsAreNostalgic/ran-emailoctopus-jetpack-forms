@@ -99,7 +99,7 @@ final class IntegrationResolver {
 	 * @return bool
 	 */
 	public static function supports_portable_forms() {
-		return class_exists( self::FEEDBACK_CLASS ) && method_exists( self::FEEDBACK_CLASS, 'get_form_id' );
+		return class_exists( self::FEEDBACK_CLASS ) && method_exists( self::FEEDBACK_CLASS, 'get_form_id' ); // @phpstan-ignore function.alreadyNarrowedType (Analysis sees the test double. Older Jetpack versions lack this method.)
 	}
 
 	/**
