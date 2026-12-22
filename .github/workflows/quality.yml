@@ -278,6 +278,15 @@ jobs:
 
             - run: WP_TESTS_DIR=/tmp/wordpress-tests-lib composer test:integration
 
+            - name: Run WordPress integration tests on a network
+              shell: bash
+              env:
+                  WP_MULTISITE: '1'
+                  WP_TESTS_DIR: /tmp/wordpress-tests-lib
+              run: |
+                  composer test:integration 2>&1 | tee /tmp/multisite-tests.log
+                  grep -q 'Running as multisite' /tmp/multisite-tests.log
+
             - name: Install and activate the shared release ZIP in fresh WordPress
               run: |
                   fresh_root=/tmp/ran-emailoctopus-jetpack-forms-release-wordpress
@@ -296,6 +305,9 @@ jobs:
                   wp plugin install "$GITHUB_WORKSPACE/dist/ran-emailoctopus-jetpack-forms-${{ needs.quality.outputs.version }}.zip" --path="$fresh_root" --activate
                   wp plugin is-active ran-emailoctopus-jetpack-forms --path="$fresh_root"
                   wp eval-file "$GITHUB_WORKSPACE/scripts/smoke-saved-form.php" --path="$fresh_root"
+
+            - name: Check the release ZIP on a multisite network
+              run: bash scripts/check-multisite-install.sh /tmp/ran-emailoctopus-jetpack-forms-release-wordpress
 
     plugin-check:
         name: Plugin Check

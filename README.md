@@ -34,6 +34,17 @@ behaviour. A saved form can belong to only one integration profile.
 The plugin reads the API key configured by the official EmailOctopus WordPress
 plugin. It does not provide a second credential field.
 
+## Multisite and removal
+
+The plugin works on a multisite network. Each site has its own profiles and uses
+its own EmailOctopus API key. To activate it for the whole network,
+network-activate Jetpack first.
+
+Deleting the plugin removes its profiles, and the newsletter results it added to
+Jetpack form submissions, on every site if you use a network. The submissions
+themselves stay, and so does the API key, which belongs to the official
+EmailOctopus plugin.
+
 ## Setup
 
 1. Install and activate Jetpack.

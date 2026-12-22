@@ -9,7 +9,7 @@ migration; new quality work does not reopen that migration.
 
 `composer analyze` runs PHPStan at an initial blocking level 3, PHP 8.0 target
 and 1 GB ceiling. A measured 512 MB run exhausted memory; the 1 GB run completed.
-Direct analysis covers the plugin entrypoint and every PHP file in `includes/`,
+Direct analysis covers the plugin entrypoint, `uninstall.php` and every PHP file in `includes/`,
 including the generated Admin Shell copy. Locked WordPress 6.8-generation stubs
 provide symbols; analysis-only bootstrap constants model runtime-derived paths
 and the WordPress duration constant without executing hooks. There is no baseline,
@@ -25,14 +25,15 @@ runtime guards to satisfy an analyzer. This initial floor does not claim level 5
 
 ## Scope and retained tests
 
-PHPCS/PHPCBF select the same entrypoint, includes, tests and installed-host smoke script with the shared
+PHPCS/PHPCBF select the same entrypoint, `uninstall.php`, includes, tests and installed-host smoke script with the shared
 RANWordPressPlugin rules, local identity and compatibility range. There is no
 PHP-CS-Fixer to retire. The generated Admin Shell also retains its immutable
 package/provenance check; its locked source reference does not move here.
 
 PHPUnit and `scripts/smoke-saved-form.php` require installed WordPress/Jetpack;
 they retain syntax and native integration/smoke execution rather than being
-represented as isolated production analysis. Runtime analysis covers all shipped
+represented as isolated production analysis. PHPUnit runs on a single site and,
+with `WP_MULTISITE=1`, on a network. Runtime analysis covers all shipped
 PHP. Syntax failure controls, formatter repeatability and final native/review/
 merge evidence are separately recorded in #36; UI work remains deferred.
 

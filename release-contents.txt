@@ -7,3 +7,4 @@ includes/
 languages/
 ran-emailoctopus-jetpack-forms.php
 readme.txt
+uninstall.php

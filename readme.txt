@@ -114,6 +114,18 @@ messages. Those notifications continue through WordPress's normal mail path.
 Avoid enabling another EmailOctopus connector for the same saved forms because
 both connectors could process one opt-in.
 
+= Does it work on a multisite network? =
+
+Yes. Each site has its own profiles and uses its own EmailOctopus API key. To
+activate it for the whole network, network-activate Jetpack first.
+
+= What happens when I delete the plugin? =
+
+Deleting the plugin removes its profiles, and the newsletter results it added to
+Jetpack form submissions, on every site if you use a network. The submissions
+themselves stay, and so does the API key, which belongs to the official
+EmailOctopus plugin.
+
 = What happens when EmailOctopus is not configured? =
 
 The contact form still works through Jetpack. No subscription request is made.
