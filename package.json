@@ -3,7 +3,7 @@
 	"version": "2.3.4",
 	"private": true,
 	"description": "Connects opted-in Jetpack Forms submissions to EmailOctopus.",
-	"author": "bnjmnrsh",
+	"author": "Rockets Are Nostalgic",
 	"license": "GPL-2.0-or-later",
 	"keywords": [
 		"wordpress",

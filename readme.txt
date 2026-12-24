@@ -1,5 +1,5 @@
 === RAN EmailOctopus for Jetpack Forms ===
-Contributors: bnjmnrsh
+Contributors: rocketsarenostalgic
 Tags: contact form, jetpack, emailoctopus, newsletter
 Requires at least: 6.8
 Tested up to: 7.2

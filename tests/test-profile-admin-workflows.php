@@ -182,6 +182,8 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		Admin::render_page();
 		$markup = ob_get_clean();
 		$this->assertStringContainsString( 'value="Stale typed value"', $markup );
+		$this->assertArrayNotHasKey( 'message', $query );
+		$this->assertStringContainsString( 'This profile changed after the editor was opened.', $markup );
 	}
 
 	/** Duplicate assignments are rejected without mutating either profile. */
@@ -205,6 +207,43 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		Admin::save_profile_identity();
 		$this->assertSame( $before, Settings::get_store() );
 		$this->assertSame( array( $form_id ), Settings::get_profile( $first )['form_ids'] );
+		$this->assertStringContainsString(
+			sprintf( 'Saved form #%d is already assigned to “First”.', $form_id ),
+			$this->render_redirect( end( $this->redirects ) )
+		);
+	}
+
+	/** Text added to the address never appears in the error notice. */
+	public function test_error_notice_ignores_text_in_the_address() {
+		$address = array(
+			'page'    => Admin::PAGE_SLUG,
+			'tab'     => 'settings',
+			'notice'  => 'error',
+			'message' => 'Call this number now',
+		);
+
+		foreach ( array( '', 'not-a-token', str_repeat( 'a', 32 ) ) as $state ) {
+			$markup = $this->render_redirect( add_query_arg( array_merge( $address, array( 'state' => $state ) ), admin_url( 'options-general.php' ) ) );
+			$this->assertStringNotContainsString( 'Call this number now', $markup );
+			$this->assertStringContainsString( 'The change was not saved.', $markup );
+		}
+	}
+
+	/** One administrator's saved error message is not shown to another. */
+	public function test_error_message_belongs_to_the_user_who_caused_it() {
+		$_POST    = array(
+			'_wpnonce' => wp_create_nonce( 'ran_emailoctopus_jetpack_forms_create_profile' ),
+			'profile'  => array( 'label' => '' ),
+		);
+		$_REQUEST = $_POST; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Test request mirrors the nonce-protected POST.
+		Admin::create_profile();
+		$redirect = end( $this->redirects );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->assertStringNotContainsString( 'Enter a profile name before saving.', $this->render_redirect( $redirect ) );
+
+		wp_set_current_user( $this->admin_id );
+		$this->assertStringContainsString( 'Enter a profile name before saving.', $this->render_redirect( $redirect ) );
 	}
 
 	/** The index is local-only and never requests EmailOctopus resources. */
@@ -666,6 +705,7 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		Admin::delete_profile();
 		$this->assertNotNull( Settings::get_profile( $id ) );
 		$this->assertStringContainsString( 'notice=error', end( $this->redirects ) );
+		$this->assertStringContainsString( 'This profile changed after the editor was opened.', $this->render_redirect( end( $this->redirects ) ) );
 	}
 
 	/** Non-administrators cannot render the integration editor. */
@@ -673,6 +713,15 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
 		$this->expectException( WPDieException::class );
 		Admin::render_page();
+	}
+
+	/** Render the settings page at a redirected address. */
+	private function render_redirect( $redirect ) {
+		parse_str( (string) wp_parse_url( $redirect, PHP_URL_QUERY ), $query );
+		$_GET = $query;
+		ob_start();
+		Admin::render_page();
+		return ob_get_clean();
 	}
 
 	/** Create one profile with a deterministic UUID. */

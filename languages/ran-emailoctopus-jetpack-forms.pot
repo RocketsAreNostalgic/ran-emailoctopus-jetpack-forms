@@ -441,51 +441,51 @@ msgstr ""
 msgid "Subscription failed message"
 msgstr ""
 
-#: includes/Admin.php:1021
-msgid "Profile created. Dependent field choices have been refreshed from the saved forms."
-msgstr ""
-
-#: includes/Admin.php:1022
-msgid "Identity and assignment saved. Dependent field choices have been refreshed."
-msgstr ""
-
-#: includes/Admin.php:1023
-msgid "Profile behaviour saved."
-msgstr ""
-
-#: includes/Admin.php:1024
-msgid "Profile deleted."
-msgstr ""
-
-#: includes/Admin.php:1025
-msgid "Health check completed."
-msgstr ""
-
-#: includes/Admin.php:1028
+#: includes/Admin.php:989
 msgid "The change was not saved."
 msgstr ""
 
-#: includes/Admin.php:1056
+#: includes/Admin.php:1033
+msgid "Profile created. Dependent field choices have been refreshed from the saved forms."
+msgstr ""
+
+#: includes/Admin.php:1034
+msgid "Identity and assignment saved. Dependent field choices have been refreshed."
+msgstr ""
+
+#: includes/Admin.php:1035
+msgid "Profile behaviour saved."
+msgstr ""
+
+#: includes/Admin.php:1036
+msgid "Profile deleted."
+msgstr ""
+
+#: includes/Admin.php:1037
+msgid "Health check completed."
+msgstr ""
+
+#: includes/Admin.php:1067
 msgid "You are not allowed to manage integration profiles."
 msgstr ""
 
 #. translators: %s: EmailOctopus list ID.
-#: includes/Admin.php:1100
+#: includes/Admin.php:1111
 #, php-format
 msgid "List %s"
 msgstr ""
 
 #. translators: %s: EmailOctopus form ID.
-#: includes/Admin.php:1104
+#: includes/Admin.php:1115
 #, php-format
 msgid "Form %s"
 msgstr ""
 
-#: includes/Admin.php:1106
+#: includes/Admin.php:1117
 msgid "Not configured"
 msgstr ""
 
-#: includes/Admin.php:1112
+#: includes/Admin.php:1123
 msgid "None"
 msgstr ""
 

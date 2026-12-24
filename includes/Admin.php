@@ -975,13 +975,26 @@ final class Admin {
 		);
 	}
 
+	/** Transient key for the current user's rejected request, or an empty string without a valid token. */
+	private static function rejected_state_key() {
+		$token = isset( $_GET['state'] ) ? sanitize_key( wp_unslash( $_GET['state'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Opaque admin-only display token.
+		return preg_match( '/^[a-f0-9]{32}$/', $token ) ? self::INPUT_TRANSIENT_PREFIX . get_current_user_id() . '_' . $token : '';
+	}
+
+	/** Read the saved error message, leaving the record for the editor that restores its input. */
+	private static function rejected_message() {
+		$key     = self::rejected_state_key();
+		$state   = '' !== $key ? get_transient( $key ) : false;
+		$message = is_array( $state ) ? ( $state['message'] ?? '' ) : '';
+		return is_string( $message ) && '' !== $message ? $message : __( 'The change was not saved.', 'ran-emailoctopus-jetpack-forms' );
+	}
+
 	/** Read rejected editor values from a one-time per-user transient. */
 	private static function rejected_input( $profile_id, $section ) {
-		$token = isset( $_GET['state'] ) ? sanitize_key( wp_unslash( $_GET['state'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Opaque admin-only display token.
-		if ( ! preg_match( '/^[a-f0-9]{32}$/', $token ) ) {
+		$key = self::rejected_state_key();
+		if ( '' === $key ) {
 			return null;
 		}
-		$key   = self::INPUT_TRANSIENT_PREFIX . get_current_user_id() . '_' . $token;
 		$state = get_transient( $key );
 		if ( ! is_array( $state ) || ( $state['profile_id'] ?? '' ) !== $profile_id || ( $state['section'] ?? '' ) !== $section ) {
 			return null;
@@ -1009,12 +1022,11 @@ final class Admin {
 				'profile_id' => $profile_id,
 				'notice'     => 'error',
 				'state'      => $token,
-				'message'    => $error->get_error_message(),
 			)
 		);
 	}
 
-	/** Render a concise redirected notice. */
+	/** Render a concise redirected notice. Text in the address is never shown. */
 	private static function render_notice() {
 		$notice   = isset( $_GET['notice'] ) ? sanitize_key( wp_unslash( $_GET['notice'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only admin notice.
 		$messages = array(
@@ -1025,8 +1037,7 @@ final class Admin {
 			'health_complete' => __( 'Health check completed.', 'ran-emailoctopus-jetpack-forms' ),
 		);
 		if ( 'error' === $notice ) {
-			$message = isset( $_GET['message'] ) ? sanitize_text_field( wp_unslash( $_GET['message'] ) ) : __( 'The change was not saved.', 'ran-emailoctopus-jetpack-forms' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Escaped display-only message.
-			echo '<div class="notice notice-error"><p>' . esc_html( $message ) . '</p></div>';
+			self::render_error_box( self::rejected_message() );
 		} elseif ( isset( $messages[ $notice ] ) ) {
 			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $messages[ $notice ] ) . '</p></div>';
 		}
