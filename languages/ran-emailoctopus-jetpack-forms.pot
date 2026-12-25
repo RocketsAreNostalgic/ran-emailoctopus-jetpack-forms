@@ -476,11 +476,17 @@ msgstr ""
 msgid "Not configured"
 msgstr ""
 
-#: includes/Admin.php:1126
+#. translators: %d: ID of a saved form that is deleted, in the Trash or not published.
+#: includes/Admin.php:1127
+#, php-format
+msgid "Unavailable form (#%d)"
+msgstr ""
+
+#: includes/Admin.php:1129
 msgid "None"
 msgstr ""
 
-#: includes/Admin.php:1131
+#: includes/Admin.php:1134
 #: includes/HealthCheck.php:313
 msgid "Untitled saved form"
 msgstr ""

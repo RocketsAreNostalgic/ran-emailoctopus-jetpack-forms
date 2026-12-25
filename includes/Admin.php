@@ -1116,12 +1116,15 @@ final class Admin {
 		return __( 'Not configured', 'ran-emailoctopus-jetpack-forms' );
 	}
 
-	/** Name every assigned form, or show the ID of one that no longer exists. */
+	/** Name every assigned form, marking any that the profile editor would call unavailable. */
 	private static function saved_forms_label( $form_ids ) {
 		$labels = array();
 		foreach ( Settings::normalize_form_ids( $form_ids ) as $form_id ) {
 			$form     = get_post( $form_id );
-			$labels[] = $form instanceof \WP_Post ? self::saved_form_label( $form ) : '#' . $form_id;
+			$labels[] = $form instanceof \WP_Post && 'jetpack_form' === $form->post_type && 'publish' === $form->post_status
+				? self::saved_form_label( $form )
+				/* translators: %d: ID of a saved form that is deleted, in the Trash or not published. */
+				: sprintf( __( 'Unavailable form (#%d)', 'ran-emailoctopus-jetpack-forms' ), $form_id );
 		}
 		return empty( $labels ) ? __( 'None', 'ran-emailoctopus-jetpack-forms' ) : implode( ', ', $labels );
 	}

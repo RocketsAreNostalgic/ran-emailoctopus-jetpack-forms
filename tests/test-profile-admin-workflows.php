@@ -274,14 +274,16 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 
 	/** The index names forms and destinations, using names seen when a profile was opened. */
 	public function test_index_shows_names_learned_from_earlier_responses() {
-		$form_id = $this->create_saved_form( 'Newsletter signup' );
-		$gone_id = $this->create_saved_form( 'Old signup' );
-		$id      = $this->create_profile( 'Form profile', array( $form_id, $gone_id ), 'form', 'form-one' );
+		$form_id  = $this->create_saved_form( 'Newsletter signup' );
+		$gone_id  = $this->create_saved_form( 'Old signup' );
+		$trash_id = $this->create_saved_form( 'Trashed signup' );
+		$id       = $this->create_profile( 'Form profile', array( $form_id, $gone_id, $trash_id ), 'form', 'form-one' );
 		$this->create_profile( 'List profile', array(), 'list', 'list-one' );
 		wp_delete_post( $gone_id, true );
+		wp_trash_post( $trash_id );
 
 		$markup = $this->render_view( array() );
-		$this->assertStringContainsString( 'Newsletter signup (#' . $form_id . '), #' . $gone_id . '</td>', $markup );
+		$this->assertStringContainsString( 'Newsletter signup (#' . $form_id . '), Unavailable form (#' . $gone_id . '), Unavailable form (#' . $trash_id . ')</td>', $markup );
 		$this->assertStringContainsString( '<td>Form: form-one</td>', $markup );
 		$this->assertStringContainsString( '<td>List: list-one</td>', $markup );
 
