@@ -53,9 +53,9 @@ key, which belongs to the official EmailOctopus plugin.
 2. Install and activate the official EmailOctopus WordPress plugin, then connect
    it to the required EmailOctopus account.
 3. Install and activate RAN EmailOctopus for Jetpack Forms.
-4. Create or choose compatible published saved Jetpack forms. The **Contact
-   Newsletter Form** pattern, in the **RAN EmailOctopus Forms** category, is a
-   suitable starting point.
+4. Create or choose compatible published saved Jetpack forms. You can
+   also insert the **Contact Newsletter Form** pattern, in the **RAN EmailOctopus
+   Forms** category, in a page. Jetpack saves it as a form.
 5. Open **Settings > RAN EmailOctopus for Jetpack Forms**.
 6. Create an integration profile and assign its saved forms.
 7. Select an EmailOctopus destination and save the profile.

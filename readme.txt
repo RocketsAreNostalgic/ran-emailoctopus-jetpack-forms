@@ -62,7 +62,7 @@ Your form also has to be listed in **Jetpack → Forms**. Jetpack now puts new f
 1. Install and activate Jetpack, and turn on its forms.
 2. Install the official EmailOctopus plugin and add your API key.
 3. In **Plugins → Add Plugin**, search for "RAN EmailOctopus for Jetpack Forms", then install and activate it.
-4. In **Jetpack → Forms**, choose or make a form with an email field and a checkbox. Publish it, and add it to a page. The plugin's **Contact Newsletter Form** pattern has both.
+4. In **Jetpack → Forms**, choose or make a form with an email field and a checkbox. Publish it, and add it to a page.
 5. Make a page to thank people after they send the form. Add a Shortcode block with `[ran_emailoctopus_jetpack_forms_subscription_message]` in it, so that they can see if they've joined.
 6. Open **Settings → RAN EmailOctopus for Jetpack Forms**, go to the plugin's own **Settings** tab and choose **Add integration profile**. Name it, tick your form, choose where signups should go, and save.
 7. Under **Step 2**, choose the email field, the checkbox and your thank-you page (called the success page there), then save again. Nobody is added to your list until all three are set.
@@ -82,9 +82,11 @@ Yes. Turn on double opt-in for the list in EmailOctopus. EmailOctopus then sends
 
 = What if someone is already on my list? =
 
-They aren't added again, and their details in EmailOctopus don't change. Your thank-you page tells them they've already signed up. The same goes for someone who has unsubscribed, so ticking the box may not bring them back.
+They aren't added again, and their details in EmailOctopus don't change. Your thank-you page tells them they've already signed up.
 
 That means anyone who types in another person's address can find out that it's on your list. If that worries you, rewrite the message for people who are already on the list so that it matches the one for new signups.
+
+Someone who has unsubscribed may still count as being on the list, so ticking the box may not bring them back.
 
 = Why isn't my form in the settings? =
 
@@ -115,7 +117,7 @@ Your forms go back to being ordinary Jetpack forms. The plugin removes its setti
 This plugin sends newsletter signups to EmailOctopus.
 
 * **When someone ticks the box and sends the form,** your site sends EmailOctopus their email address, any other fields you've matched, and your API key. If they don't tick it, nothing is sent.
-* **When you open a profile's settings or run a health check,** your site sends EmailOctopus your API key and asks for the names and fields of your forms and lists. It doesn't send anything about your visitors.
+* **When you add a profile, open its settings or run a health check,** your site sends EmailOctopus your API key and asks for the names and fields of your forms and lists. It doesn't send anything about your visitors.
 
 You may need to mention this in your privacy policy. See EmailOctopus's [terms](https://emailoctopus.com/legal/terms) and [privacy policy](https://emailoctopus.com/legal/privacy).
 
