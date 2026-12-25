@@ -72,6 +72,40 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Field_Mapping_Test extends WP_UnitT
 	}
 
 	/**
+	 * A ticked box counts in any language, and an unticked or missing one never does.
+	 *
+	 * @dataProvider provide_consent_values
+	 *
+	 * @param array<string,mixed> $all_values Submitted Jetpack values.
+	 * @param bool                $expected   Whether the visitor opted in.
+	 * @return void
+	 */
+	public function test_consent_does_not_depend_on_the_site_language( $all_values, $expected ) {
+		$this->assertSame( $expected, EmailOctopusFieldMapper::has_truthy_submitted_value( $all_values, 'consent' ) );
+	}
+
+	/**
+	 * Submitted consent values.
+	 *
+	 * @return array<string,array{array<string,mixed>,bool}>
+	 */
+	public function provide_consent_values() {
+		return array(
+			'English'       => array( array( '2_Consent' => 'Yes' ), true ),
+			'German'        => array( array( '2_Consent' => 'Ja' ), true ),
+			'Japanese'      => array( array( '2_Consent' => 'はい' ), true ),
+			'boolean true'  => array( array( '2_Consent' => true ), true ),
+			'unticked'      => array( array( '2_Consent' => '' ), false ),
+			'only spaces'   => array( array( '2_Consent' => '  ' ), false ),
+			'empty list'    => array( array( '2_Consent' => array() ), false ),
+			'zero'          => array( array( '2_Consent' => '0' ), false ),
+			'no'            => array( array( '2_Consent' => 'No' ), false ),
+			'boolean false' => array( array( '2_Consent' => false ), false ),
+			'not submitted' => array( array( '1_Email' => 'reader@example.com' ), false ),
+		);
+	}
+
+	/**
 	 * A one-word value is intentionally omitted by remaining_words.
 	 *
 	 * @return void

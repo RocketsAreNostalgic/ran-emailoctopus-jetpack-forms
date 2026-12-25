@@ -370,7 +370,11 @@ final class EmailOctopusFieldMapper {
 	}
 
 	/**
-	 * Whether a submitted source field is truthy.
+	 * Whether a submitted checkbox or consent field was ticked.
+	 *
+	 * Jetpack submits its translation of "Yes" for a ticked box and nothing for an
+	 * unticked one, so any other answer counts as ticked. The caller must already
+	 * have checked that the source is a checkbox or consent field.
 	 *
 	 * @param array<string,mixed> $all_values Submitted Jetpack values.
 	 * @param string              $source     Normalized source key.
@@ -394,7 +398,7 @@ final class EmailOctopusFieldMapper {
 
 		$value = strtolower( trim( (string) $value ) );
 
-		return in_array( $value, array( '1', 'on', 'true', 'yes', 'y' ), true );
+		return ! in_array( $value, array( '', '0', 'no', 'false', 'off' ), true );
 	}
 
 	/**
