@@ -384,19 +384,27 @@ final class EmailOctopusFieldMapper {
 	 */
 	public static function has_submitted_consent( $all_values, $field_types, $source ) {
 		$source  = self::normalize_source_key( $source );
+		$types   = array();
 		$matches = array();
 
-		foreach ( array_intersect_key( $all_values, $field_types ) as $key => $value ) {
-			if ( '' !== $source && self::normalize_submitted_key( $key ) === $source ) {
-				$matches[ $key ] = $value;
+		// WordPress may encode the keys in the stored record, so compare them decoded.
+		foreach ( $field_types as $key => $type ) {
+			$types[ self::decode_label( (string) $key ) ] = $type;
+		}
+
+		foreach ( $all_values as $key => $value ) {
+			$type = $types[ self::decode_label( (string) $key ) ] ?? null;
+
+			if ( null !== $type && '' !== $source && self::normalize_submitted_key( $key ) === $source ) {
+				$matches[] = array( $type, $value );
 			}
 		}
 
-		if ( 1 !== count( $matches ) || ! in_array( $field_types[ key( $matches ) ], self::NEWSLETTER_SOURCE_FIELD_TYPES, true ) ) {
+		if ( 1 !== count( $matches ) || ! in_array( $matches[0][0], self::NEWSLETTER_SOURCE_FIELD_TYPES, true ) ) {
 			return false;
 		}
 
-		$value = reset( $matches );
+		$value = $matches[0][1];
 
 		if ( is_array( $value ) ) {
 			$value = reset( $value );
@@ -624,7 +632,7 @@ final class EmailOctopusFieldMapper {
 			$label        = self::get_field_label( $block );
 			$type         = str_replace( 'jetpack/field-', '', $block_name );
 			$consent_type = sanitize_key( (string) ( $block['attrs']['consentType'] ?? $block['attrs']['consenttype'] ?? '' ) );
-			$key          = self::normalize_source_key( $label );
+			$key          = self::normalize_label( $label );
 
 			if ( '' !== $key ) {
 				if ( isset( $fields[ $key ] ) ) {
@@ -737,7 +745,30 @@ final class EmailOctopusFieldMapper {
 	 * @return string
 	 */
 	private static function normalize_submitted_key( $key ) {
-		return self::normalize_source_key( (string) preg_replace( '/^\d+_/', '', (string) $key ) );
+		return self::normalize_label( (string) preg_replace( '/^\d+_/', '', (string) $key ) );
+	}
+
+	/**
+	 * Turn a field label into the key used in profile settings.
+	 *
+	 * Jetpack and WordPress encode some characters in labels, such as commas and
+	 * ampersands, differently in the saved form and the submission.
+	 *
+	 * @param string $label Field label.
+	 * @return string
+	 */
+	private static function normalize_label( $label ) {
+		return self::normalize_source_key( self::decode_label( $label ) );
+	}
+
+	/**
+	 * Decode the HTML entities in a label.
+	 *
+	 * @param string $label Field label.
+	 * @return string
+	 */
+	private static function decode_label( $label ) {
+		return html_entity_decode( $label, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 	}
 
 	/**
