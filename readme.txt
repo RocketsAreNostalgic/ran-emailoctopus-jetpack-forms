@@ -121,10 +121,10 @@ activate it for the whole network, network-activate Jetpack first.
 
 = What happens when I delete the plugin? =
 
-Deleting the plugin removes its profiles, and the newsletter results it added to
-Jetpack form submissions, on every site if you use a network. The submissions
-themselves stay, and so does the API key, which belongs to the official
-EmailOctopus plugin.
+Deleting the plugin removes its profiles, the EmailOctopus form and list names it
+saved, and the newsletter results it added to Jetpack form submissions, on every
+site if you use a network. The submissions themselves stay, and so does the API
+key, which belongs to the official EmailOctopus plugin.
 
 = What happens when EmailOctopus is not configured? =
 

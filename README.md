@@ -7,7 +7,7 @@ It exists to keep newsletter subscription routing separate from form delivery
 and visitor verification. It is designed as a companion to RAN Turnstile for
 Jetpack Forms, but either plugin can be used independently.
 
-This plugin handles opt-in subscription behaviour. Jetpack remains responsible
+This plugin handles opt-in subscription behavior. Jetpack remains responsible
 for the form, notifications and feedback storage. RAN Turnstile can protect the
 same forms without taking over their EmailOctopus configuration.
 
@@ -22,7 +22,7 @@ same forms without taking over their EmailOctopus configuration.
 - Provides profile health checks without affecting unrelated integrations.
 
 Unassigned forms continue through Jetpack without EmailOctopus subscription
-behaviour. A saved form can belong to only one integration profile.
+behavior. A saved form can belong to only one integration profile.
 
 ## Requirements
 
@@ -40,10 +40,10 @@ The plugin works on a multisite network. Each site has its own profiles and uses
 its own EmailOctopus API key. To activate it for the whole network,
 network-activate Jetpack first.
 
-Deleting the plugin removes its profiles, and the newsletter results it added to
-Jetpack form submissions, on every site if you use a network. The submissions
-themselves stay, and so does the API key, which belongs to the official
-EmailOctopus plugin.
+Deleting the plugin removes its profiles, the EmailOctopus form and list names it
+saved, and the newsletter results it added to Jetpack form submissions, on every
+site if you use a network. The submissions themselves stay, and so does the API
+key, which belongs to the official EmailOctopus plugin.
 
 ## Setup
 

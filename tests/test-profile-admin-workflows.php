@@ -6,6 +6,7 @@
  */
 
 use RAN\EmailOctopusJetpackForms\Admin;
+use RAN\EmailOctopusJetpackForms\EmailOctopusApi;
 use RAN\EmailOctopusJetpackForms\Settings;
 
 /**
@@ -28,6 +29,7 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		delete_option( Settings::OPTION_NAME );
 		delete_option( Settings::LOCK_OPTION_NAME );
 		delete_option( 'emailoctopus_api_key' );
+		delete_option( EmailOctopusApi::NAMES_OPTION );
 		Settings::set_uuid_factory();
 		$_GET            = array();
 		$_POST           = array();
@@ -270,6 +272,76 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		$this->assertStringNotContainsString( 'action="options.php"', $markup );
 	}
 
+	/** The index names forms and destinations, using names seen when a profile was opened. */
+	public function test_index_shows_names_learned_from_earlier_responses() {
+		$form_id  = $this->create_saved_form( 'Newsletter signup' );
+		$gone_id  = $this->create_saved_form( 'Old signup' );
+		$trash_id = $this->create_saved_form( 'Trashed signup' );
+		$id       = $this->create_profile( 'Form profile', array( $form_id, $gone_id, $trash_id ), 'form', 'form-one' );
+		$this->create_profile( 'List profile', array(), 'list', 'list-one' );
+		wp_delete_post( $gone_id, true );
+		wp_trash_post( $trash_id );
+
+		$markup = $this->render_view( array() );
+		$this->assertStringContainsString( 'Newsletter signup (#' . $form_id . '), Unavailable form (#' . $gone_id . '), Unavailable form (#' . $trash_id . ')</td>', $markup );
+		$this->assertStringContainsString( '<td>Form: form-one</td>', $markup );
+		$this->assertStringContainsString( '<td>List: list-one</td>', $markup );
+
+		update_option( 'emailoctopus_api_key', 'test-api-key' );
+		$names     = array(
+			'form' => 'Website signup',
+			'list' => 'Weekly <b>news</b>',
+		);
+		$http_mock = static function ( $preempt, $args, $url ) use ( &$names ) {
+			unset( $preempt, $args );
+			$form = array(
+				'id'      => 'form-one',
+				'name'    => $names['form'],
+				'list_id' => 'list-one',
+			);
+			$list = array(
+				'id'     => 'list-one',
+				'name'   => $names['list'],
+				'fields' => array(),
+			);
+			$body = false !== strpos( $url, '/lists/' ) ? $list : ( false !== strpos( $url, '/forms/' ) ? $form : array( 'data' => array( $form ) ) );
+
+			return array(
+				'headers'  => array(),
+				'body'     => wp_json_encode( $body ),
+				'response' => array(
+					'code'    => 200,
+					'message' => 'OK',
+				),
+				'cookies'  => array(),
+			);
+		};
+		add_filter( 'pre_http_request', $http_mock, 10, 3 );
+		$this->render_view(
+			array(
+				'view'       => 'edit',
+				'profile_id' => $id,
+			)
+		);
+		remove_filter( 'pre_http_request', $http_mock, 10 );
+
+		$markup = $this->render_view( array() );
+		$this->assertStringContainsString( '<td>Form: Website signup</td>', $markup );
+		$this->assertStringContainsString( '<td>List: Weekly news</td>', $markup );
+
+		$names['form'] = '';
+		$names['list'] = 'Monthly news';
+		add_filter( 'pre_http_request', $http_mock, 10, 3 );
+		$this->clear_response_cache();
+		EmailOctopusApi::get_form( 'form-one' );
+		EmailOctopusApi::get_list( 'list-one' );
+		remove_filter( 'pre_http_request', $http_mock, 10 );
+
+		$markup = $this->render_view( array() );
+		$this->assertStringContainsString( '<td>Form: form-one</td>', $markup );
+		$this->assertStringContainsString( '<td>List: Monthly news</td>', $markup );
+	}
+
 	/** Every existing server-routed view remains inside the Settings shell tab. */
 	public function test_settings_views_render_one_shared_shell_heading() {
 		$profile_id = $this->create_profile( 'Shell profile', array() );
@@ -505,8 +577,8 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 
 		$this->assertStringContainsString( 'Delete integration profile', $markup );
 		$this->assertStringContainsString( 'Delete me', $markup );
-		$this->assertStringContainsString( (string) $form_id, $markup );
-		$this->assertStringContainsString( 'Form form-to-delete', $markup );
+		$this->assertStringContainsString( 'Saved form (#' . $form_id . ')', $markup );
+		$this->assertStringContainsString( 'Form: form-to-delete', $markup );
 		$this->assertStringContainsString( 'ran_emailoctopus_jetpack_forms_delete_profile', $markup );
 	}
 
@@ -722,6 +794,27 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		ob_start();
 		Admin::render_page();
 		return ob_get_clean();
+	}
+
+	/** Render one Settings view. */
+	private function render_view( $query ) {
+		$_GET = array_merge(
+			array(
+				'page' => Admin::PAGE_SLUG,
+				'tab'  => 'settings',
+			),
+			$query
+		);
+		ob_start();
+		Admin::render_page();
+		return (string) ob_get_clean();
+	}
+
+	/** Expire the one-minute EmailOctopus response cache. */
+	private function clear_response_cache() {
+		foreach ( array( '/forms/form-one', '/lists/list-one' ) as $path ) {
+			delete_transient( 'ran_emailoctopus_jetpack_forms_emailoctopus_' . md5( add_query_arg( array( 'api_key' => 'test-api-key' ), EmailOctopusApi::API_BASE . $path ) ) );
+		}
 	}
 
 	/** Create one profile with a deterministic UUID. */

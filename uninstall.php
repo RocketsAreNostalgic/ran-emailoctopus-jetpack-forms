@@ -15,14 +15,15 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 }
 
 /**
- * Remove the profiles, the write lock and the results kept on form submissions
- * from the current site.
+ * Remove the profiles, the write lock, the saved EmailOctopus names and the
+ * results kept on form submissions from the current site.
  *
  * @return void
  */
 $ran_emailoctopus_jetpack_forms_clear_site = static function () {
 	delete_option( 'ran_emailoctopus_jetpack_forms_settings' );
 	delete_option( 'ran_emailoctopus_jetpack_forms_settings_lock' );
+	delete_option( 'ran_emailoctopus_jetpack_forms_emailoctopus_names' );
 	delete_post_meta_by_key( '_ran_emailoctopus_subscription_status' );
 	delete_post_meta_by_key( '_ran_emailoctopus_subscription_error' );
 };

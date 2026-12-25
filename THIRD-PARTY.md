@@ -1,4 +1,4 @@
-# Third-party services, licences and brand assets
+# Third-party services, licenses and brand assets
 
 RAN EmailOctopus for Jetpack Forms contains no bundled third-party PHP,
 JavaScript, CSS or fonts. Its own source is GPL-2.0-or-later; see

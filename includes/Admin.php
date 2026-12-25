@@ -196,7 +196,7 @@ final class Admin {
 					<h2 id="ran-emailoctopus-overview-title"><?php esc_html_e( 'EmailOctopus subscriptions for Jetpack Forms', 'ran-emailoctopus-jetpack-forms' ); ?></h2>
 				</header>
 				<p><?php esc_html_e( 'RAN EmailOctopus for Jetpack Forms connects selected saved Jetpack forms to an EmailOctopus list or form while leaving Jetpack responsible for the form, notifications and feedback storage.', 'ran-emailoctopus-jetpack-forms' ); ?></p>
-				<p><?php esc_html_e( 'Each integration profile owns its assigned forms, destination, field mappings, success page and visitor messages. Unassigned forms continue through Jetpack without EmailOctopus subscription behaviour.', 'ran-emailoctopus-jetpack-forms' ); ?></p>
+				<p><?php esc_html_e( 'Each integration profile owns its assigned forms, destination, field mappings, success page and visitor messages. Unassigned forms continue through Jetpack without EmailOctopus subscription behavior.', 'ran-emailoctopus-jetpack-forms' ); ?></p>
 			</section>
 
 			<section class="ran-emailoctopus-overview__panel" aria-labelledby="ran-emailoctopus-resources-title">
@@ -369,7 +369,7 @@ final class Admin {
 			?>
 			<div class="ran-profile-panel">
 				<h2><?php esc_html_e( 'No integration profiles yet', 'ran-emailoctopus-jetpack-forms' ); ?></h2>
-				<p><?php esc_html_e( 'Create a profile to assign saved Jetpack forms and configure their EmailOctopus behaviour.', 'ran-emailoctopus-jetpack-forms' ); ?></p>
+				<p><?php esc_html_e( 'Create a profile to assign saved Jetpack forms and configure their EmailOctopus behavior.', 'ran-emailoctopus-jetpack-forms' ); ?></p>
 			</div>
 			<?php
 			return;
@@ -394,7 +394,7 @@ final class Admin {
 				?>
 				<tr>
 					<th scope="row"><?php echo esc_html( $profile->get_label() ); ?></th>
-					<td><?php echo esc_html( self::form_ids_label( $profile->get_form_ids() ) ); ?></td>
+					<td><?php echo esc_html( self::saved_forms_label( $profile->get_form_ids() ) ); ?></td>
 					<td><?php echo esc_html( self::destination_label( $profile->get_configuration() ) ); ?></td>
 					<td>
 						<?php
@@ -465,7 +465,7 @@ final class Admin {
 		<div class="ran-profile-panel">
 			<h2><?php echo esc_html( $is_new ? __( 'Create integration profile', 'ran-emailoctopus-jetpack-forms' ) : __( 'Step 1 — Identity and assignment', 'ran-emailoctopus-jetpack-forms' ) ); ?></h2>
 			<p><a href="<?php echo esc_url( self::page_url() ); ?>"><?php esc_html_e( 'Back to integrations', 'ran-emailoctopus-jetpack-forms' ); ?></a></p>
-			<p><?php esc_html_e( 'Save this stage to refresh the field choices in Step 2. It never clears behaviour saved below.', 'ran-emailoctopus-jetpack-forms' ); ?></p>
+			<p><?php esc_html_e( 'Save this stage to refresh the field choices in Step 2. It never clears behavior saved below.', 'ran-emailoctopus-jetpack-forms' ); ?></p>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="<?php echo esc_attr( $is_new ? 'ran_emailoctopus_jetpack_forms_create_profile' : 'ran_emailoctopus_jetpack_forms_save_profile_identity' ); ?>" />
 				<?php if ( $is_new ) : ?>
@@ -497,7 +497,7 @@ final class Admin {
 		$optin  = EmailOctopusFieldMapper::get_newsletter_source_fields( $forms );
 		?>
 		<div class="ran-profile-panel">
-			<h2><?php esc_html_e( 'Step 2 — Behaviour', 'ran-emailoctopus-jetpack-forms' ); ?></h2>
+			<h2><?php esc_html_e( 'Step 2 — Behavior', 'ran-emailoctopus-jetpack-forms' ); ?></h2>
 			<p><?php esc_html_e( 'These choices are derived from the forms persisted in Step 1. This save never changes form ownership or the EmailOctopus destination.', 'ran-emailoctopus-jetpack-forms' ); ?></p>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="ran_emailoctopus_jetpack_forms_save_profile_behaviour" />
@@ -525,7 +525,7 @@ final class Admin {
 				<?php self::render_message_fields( $values['messages'] ?? array() ); ?>
 				<p><strong><?php esc_html_e( 'Success-page shortcode', 'ran-emailoctopus-jetpack-forms' ); ?></strong><br /><input aria-describedby="ran-success-page-shortcode-description" class="large-text code" readonly type="text" value="[<?php echo esc_attr( SubmissionMessages::SHORTCODE ); ?>]" /></p>
 				<p class="description" id="ran-success-page-shortcode-description"><?php esc_html_e( 'This is the plugin\'s only success-page shortcode; every integration profile uses it. Each profile selects one success page, and every form assigned to it shares that page and its visitor messages. Use separate profiles for forms that need different success pages or messages. Multiple profiles may select the same success page because the one-time result token selects the correct profile message.', 'ran-emailoctopus-jetpack-forms' ); ?></p>
-				<?php submit_button( __( 'Save profile behaviour', 'ran-emailoctopus-jetpack-forms' ) ); ?>
+				<?php submit_button( __( 'Save profile behavior', 'ran-emailoctopus-jetpack-forms' ) ); ?>
 			</form>
 		</div>
 		<?php
@@ -538,14 +538,13 @@ final class Admin {
 			self::render_error_box( __( 'That integration profile no longer exists.', 'ran-emailoctopus-jetpack-forms' ) );
 			return;
 		}
-		$form_ids            = $profile->get_form_ids();
-		$form_summary        = empty( $form_ids ) ? __( 'None assigned', 'ran-emailoctopus-jetpack-forms' ) : implode( ', ', array_map( 'strval', $form_ids ) );
+		$form_summary        = self::saved_forms_label( $profile->get_form_ids() );
 		$destination_summary = self::destination_label( $profile->get_configuration() );
 		?>
 		<div class="ran-profile-panel">
 			<h2><?php esc_html_e( 'Delete integration profile', 'ran-emailoctopus-jetpack-forms' ); ?></h2>
 			<p><?php echo esc_html( sprintf( /* translators: %s: profile label. */ __( 'Delete “%s”? Its assigned forms will return to native Jetpack handling.', 'ran-emailoctopus-jetpack-forms' ), $profile->get_label() ) ); ?></p>
-			<p><strong><?php esc_html_e( 'Assigned form IDs:', 'ran-emailoctopus-jetpack-forms' ); ?></strong> <?php echo esc_html( $form_summary ); ?></p>
+			<p><strong><?php esc_html_e( 'Assigned forms:', 'ran-emailoctopus-jetpack-forms' ); ?></strong> <?php echo esc_html( $form_summary ); ?></p>
 			<p><strong><?php esc_html_e( 'EmailOctopus destination:', 'ran-emailoctopus-jetpack-forms' ); ?></strong> <?php echo esc_html( $destination_summary ); ?></p>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="ran_emailoctopus_jetpack_forms_delete_profile" />
@@ -634,12 +633,11 @@ final class Admin {
 				$seen[]   = $form_id;
 				$owner    = $owners[ $form_id ] ?? null;
 				$disabled = is_array( $owner ) && $owner['id'] !== $profile_id;
-				$label    = '' !== trim( (string) $form->post_title ) ? $form->post_title : __( 'Untitled saved form', 'ran-emailoctopus-jetpack-forms' );
 				?>
 				<div class="ran-form-choice">
 					<label>
 					<input name="profile[form_ids][]" type="checkbox" value="<?php echo esc_attr( (string) $form_id ); ?>" <?php checked( in_array( $form_id, $selected, true ) ); ?> <?php disabled( $disabled ); ?> />
-					<?php echo esc_html( sprintf( '%s (#%d)', $label, $form_id ) ); ?>
+					<?php echo esc_html( self::saved_form_label( $form ) ); ?>
 					<?php
 					if ( $disabled ) :
 						?>
@@ -1032,7 +1030,7 @@ final class Admin {
 		$messages = array(
 			'created'         => __( 'Profile created. Dependent field choices have been refreshed from the saved forms.', 'ran-emailoctopus-jetpack-forms' ),
 			'identity_saved'  => __( 'Identity and assignment saved. Dependent field choices have been refreshed.', 'ran-emailoctopus-jetpack-forms' ),
-			'behaviour_saved' => __( 'Profile behaviour saved.', 'ran-emailoctopus-jetpack-forms' ),
+			'behaviour_saved' => __( 'Profile behavior saved.', 'ran-emailoctopus-jetpack-forms' ),
 			'deleted'         => __( 'Profile deleted.', 'ran-emailoctopus-jetpack-forms' ),
 			'health_complete' => __( 'Health check completed.', 'ran-emailoctopus-jetpack-forms' ),
 		);
@@ -1106,21 +1104,35 @@ final class Admin {
 	private static function destination_label( $configuration ) {
 		$form_id = trim( (string) ( $configuration['emailoctopus_form_id'] ?? '' ) );
 		$list_id = trim( (string) ( $configuration['emailoctopus_list_id'] ?? '' ) );
+		$names   = EmailOctopusApi::get_known_names();
 		if ( '' !== $list_id ) {
-			/* translators: %s: EmailOctopus list ID. */
-			return sprintf( __( 'List %s', 'ran-emailoctopus-jetpack-forms' ), $list_id );
+			/* translators: %s: EmailOctopus list name, or its ID when the name is not known. */
+			return sprintf( __( 'List: %s', 'ran-emailoctopus-jetpack-forms' ), $names[ $list_id ] ?? $list_id );
 		}
 		if ( '' !== $form_id ) {
-			/* translators: %s: EmailOctopus form ID. */
-			return sprintf( __( 'Form %s', 'ran-emailoctopus-jetpack-forms' ), $form_id );
+			/* translators: %s: EmailOctopus form name, or its ID when the name is not known. */
+			return sprintf( __( 'Form: %s', 'ran-emailoctopus-jetpack-forms' ), $names[ $form_id ] ?? $form_id );
 		}
 		return __( 'Not configured', 'ran-emailoctopus-jetpack-forms' );
 	}
 
-	/** Human-readable form IDs. */
-	private static function form_ids_label( $form_ids ) {
-		$form_ids = Settings::normalize_form_ids( $form_ids );
-		return empty( $form_ids ) ? __( 'None', 'ran-emailoctopus-jetpack-forms' ) : implode( ', ', $form_ids );
+	/** Name every assigned form, marking any that the profile editor would call unavailable. */
+	private static function saved_forms_label( $form_ids ) {
+		$labels = array();
+		foreach ( Settings::normalize_form_ids( $form_ids ) as $form_id ) {
+			$form     = get_post( $form_id );
+			$labels[] = $form instanceof \WP_Post && 'jetpack_form' === $form->post_type && 'publish' === $form->post_status
+				? self::saved_form_label( $form )
+				/* translators: %d: ID of a saved form that is deleted, in the Trash or not published. */
+				: sprintf( __( 'Unavailable form (#%d)', 'ran-emailoctopus-jetpack-forms' ), $form_id );
+		}
+		return empty( $labels ) ? __( 'None', 'ran-emailoctopus-jetpack-forms' ) : implode( ', ', $labels );
+	}
+
+	/** Name and ID of one saved Jetpack form. */
+	private static function saved_form_label( \WP_Post $form ) {
+		$name = '' !== trim( $form->post_title ) ? $form->post_title : __( 'Untitled saved form', 'ran-emailoctopus-jetpack-forms' );
+		return sprintf( '%s (#%d)', $name, $form->ID );
 	}
 
 	/** Human-readable Jetpack source field. */
