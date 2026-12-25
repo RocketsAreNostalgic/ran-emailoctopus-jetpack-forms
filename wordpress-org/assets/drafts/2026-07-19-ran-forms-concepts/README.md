@@ -22,7 +22,3 @@ studies retained for later crops or refinement.
 - `form-mapper/` — Brass mapping console with multiple routes and destinations.
 - `celestial-router/` — Octopus rocket observatory following form constellations
   to a distant beacon.
-
-The WordPress.org listing still needs real, redacted plugin UI screenshots. Do
-not substitute generated illustration for the declared `screenshot-1.png` and
-`screenshot-2.png`.
