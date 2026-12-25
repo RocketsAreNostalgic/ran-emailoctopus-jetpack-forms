@@ -227,8 +227,14 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		foreach ( array( '', 'not-a-token', str_repeat( 'a', 32 ) ) as $state ) {
 			$markup = $this->render_redirect( add_query_arg( array_merge( $address, array( 'state' => $state ) ), admin_url( 'options-general.php' ) ) );
 			$this->assertStringNotContainsString( 'Call this number now', $markup );
-			$this->assertStringContainsString( 'The change was not saved.', $markup );
+			$this->assertStringContainsString( '<div class="notice notice-error inline"><p>The change was not saved.', $markup, 'WordPress moves notices without the inline class above the header.' );
 		}
+	}
+
+	/** Success messages stay below the header with the page they belong to. */
+	public function test_success_notice_is_inline() {
+		$markup = $this->render_view( array( 'notice' => 'deleted' ) );
+		$this->assertStringContainsString( '<div class="notice notice-success is-dismissible inline"><p>Profile deleted.', $markup );
 	}
 
 	/** One administrator's saved error message is not shown to another. */
@@ -377,7 +383,9 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 			$this->assertSame( 1, substr_count( $markup, '<h1 ' ) );
 			$this->assertSame( 1, substr_count( $markup, 'aria-current="page"' ) );
 			$this->assertStringContainsString( 'RAN EmailOctopus for Jetpack Forms', $markup );
-			$this->assertStringContainsString( 'Connect selected Jetpack forms to EmailOctopus', $markup );
+			$this->assertStringContainsString( 'ran-admin-shell--inverse', $markup );
+			$this->assertSame( 1, substr_count( $markup, 'wp-header-end' ) );
+			$this->assertLessThan( strpos( $markup, 'class="ran-admin-shell ' ), strpos( $markup, 'wp-header-end' ) );
 			$this->assertStringContainsString( 'assets/ran-emailoctopus-mark.svg', $markup );
 			$this->assertStringContainsString( '>Settings</a>', $markup );
 			$this->assertStringContainsString( '>Overview</a>', $markup );

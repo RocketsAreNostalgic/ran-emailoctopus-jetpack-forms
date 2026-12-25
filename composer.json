@@ -24,7 +24,7 @@
 		"phpcompatibility/phpcompatibility-wp": "3.0.0-alpha2",
 		"phpstan/phpstan": "^2.1",
 		"phpunit/phpunit": "^9.6",
-		"ran/admin-shell": "1.0.0",
+		"ran/admin-shell": "2.2.1",
 		"rocketsarenostalgic/coding-standards": "^2.0",
 		"wp-phpunit/wp-phpunit": "^6.8",
 		"yoast/phpunit-polyfills": "^3.1"
