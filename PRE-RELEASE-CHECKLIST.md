@@ -15,11 +15,9 @@ normal release steps.
       account, support ownership, and public repository links are final.
 - [ ] Confirm the banner and icon files in `wordpress-org/assets/` are
       licence-cleared, project-owned, and approved for public directory use.
-- [ ] Create the screenshots referenced by `readme.txt` and place them in
-      `wordpress-org/assets/`: `screenshot-1.png` for the integrations overview
-      and `screenshot-2.png` for the profile editor's saved-form assignment and
-      destination choices. Use a clean configuration with no secrets or visitor
-      data.
+- [ ] Confirm the screenshots in `wordpress-org/assets/` still match the plugin
+      and their captions in `readme.txt`. If you retake one, use a clean
+      configuration with no secrets or visitor data.
 - [ ] Review `readme.txt` against the current WordPress.org readme validator,
       including tags, Jetpack/EmailOctopus external-service
       disclosures, the Release Please-managed stable tag, screenshots, and the declared

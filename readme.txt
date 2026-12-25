@@ -150,10 +150,9 @@ accounts before enabling external services.
 
 == Screenshots ==
 
-1. The integrations overview, showing independent profiles, assigned saved
-   forms, routing status, and no secrets or personal data.
-2. The profile editor, showing saved-form assignment and profile-specific
-   EmailOctopus destination choices.
+1. A newsletter signup form, with a box to tick.
+2. Two forms, each sending signups to its own place in EmailOctopus.
+3. The settings for one of them, matching the form's fields to EmailOctopus.
 
 == Changelog ==
 
