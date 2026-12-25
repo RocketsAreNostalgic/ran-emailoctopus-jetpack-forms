@@ -21,6 +21,11 @@ final class EmailOctopusApi {
 	const API_BASE = 'https://emailoctopus.com/api/1.6';
 
 	/**
+	 * Option holding the last known name of each form and list, keyed by ID.
+	 */
+	const NAMES_OPTION = 'ran_emailoctopus_jetpack_forms_emailoctopus_names';
+
+	/**
 	 * Get the EmailOctopus API key stored by the official plugin.
 	 *
 	 * @return string
@@ -183,8 +188,40 @@ final class EmailOctopusApi {
 		}
 
 		set_transient( $cache_key, $data, MINUTE_IN_SECONDS );
+		self::remember_names( $data );
 
 		return $data;
+	}
+
+	/**
+	 * Get the form and list names seen in earlier responses, without a request.
+	 *
+	 * @return array<string,string> Names keyed by EmailOctopus ID.
+	 */
+	public static function get_known_names() {
+		$names = get_option( self::NAMES_OPTION, array() );
+
+		return is_array( $names ) ? array_filter( $names, 'is_string' ) : array();
+	}
+
+	/**
+	 * Save the names in a fresh response, so screens that make no requests can show them.
+	 *
+	 * @param array<mixed> $data One form or list, or a collection of them.
+	 * @return void
+	 */
+	private static function remember_names( $data ) {
+		$names = self::get_known_names();
+
+		foreach ( isset( $data['id'] ) ? array( $data ) : $data as $item ) {
+			if ( ! is_array( $item ) || ! is_scalar( $item['id'] ?? null ) || ! is_scalar( $item['name'] ?? null ) ) {
+				continue;
+			}
+
+			$names[ sanitize_text_field( (string) $item['id'] ) ] = sanitize_text_field( (string) $item['name'] );
+		}
+
+		update_option( self::NAMES_OPTION, array_diff( $names, array( '' ) ), false );
 	}
 
 	/**

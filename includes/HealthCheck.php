@@ -258,7 +258,7 @@ final class HealthCheck {
 		$page_id = $profile->get_success_page_id();
 
 		if ( 0 === $page_id ) {
-			return self::row( 'skipped', __( 'Success page', 'ran-emailoctopus-jetpack-forms' ), __( 'No success page is selected. Save profile behaviour before routing can begin.', 'ran-emailoctopus-jetpack-forms' ) );
+			return self::row( 'skipped', __( 'Success page', 'ran-emailoctopus-jetpack-forms' ), __( 'No success page is selected. Save profile behavior before routing can begin.', 'ran-emailoctopus-jetpack-forms' ) );
 		}
 
 		$page = get_post( $page_id );
