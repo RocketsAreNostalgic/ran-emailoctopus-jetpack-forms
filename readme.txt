@@ -1,6 +1,6 @@
 === RAN EmailOctopus for Jetpack Forms ===
 Contributors: rocketsarenostalgic
-Tags: contact form, jetpack, emailoctopus, newsletter
+Tags: emailoctopus, jetpack forms, newsletter, contact form, signup form
 Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 8.0
@@ -10,143 +10,118 @@ X-Release-Please-End: x-release-please-end
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
-Connect selected saved Jetpack forms to EmailOctopus with independent
-integration profiles.
+Let people join your EmailOctopus list from the Jetpack forms you already have. Only those who tick the box are added.
 
 == Description ==
 
-Connect the saved Jetpack forms that matter to EmailOctopus without taking over
-every form on a site. RAN EmailOctopus for Jetpack Forms lets an administrator
-create independent integration profiles for newsletter sign-ups.
+Someone who fills in your contact form is already interested in what you do. That's a good moment to ask if they'd like your newsletter, but Jetpack doesn't connect to EmailOctopus by itself.
 
-* Assign one or more compatible saved Jetpack forms to a profile.
-* Choose an EmailOctopus destination, opt-in field, field mappings, success
-  page, and outcome messages for each profile.
-* Reuse an assigned saved form on pages, posts, patterns, and other singular
-  routes while it keeps the same profile.
-* Keep unassigned or adjacent Jetpack forms under Jetpack's normal handling.
-* Check a profile's routing, field compatibility, and provider configuration
-  without disrupting unrelated profiles.
+RAN EmailOctopus for Jetpack Forms adds that step. Put a box to tick on your Jetpack form, and anyone who ticks it is added to your EmailOctopus list when they press Send. Everyone else's message reaches you as usual, and their address stays out of your list. It suits a venue, charity, shop or small business that already uses both, and would rather have one form than two.
 
-Each profile is edited independently. The two-stage editor protects mappings
-and messages while form assignments or destinations are refreshed, and a stale
-tab cannot silently overwrite a newer edit to the same profile.
+= An example =
 
-Saved-form routing requires Jetpack to expose authoritative saved-form identity
-for submitted feedback and each active target to be published and structurally
-valid. There is no page-scoped fallback. One broken profile or form does not
-stop unrelated valid profiles; per-profile health checks identify invalid
-structure, field mappings, and provider configuration.
+Suppose you run a small theater. Your group bookings form asks for a name, an email address and which show people want to see. You add a box that says "Send me news about shows and tickets".
 
-Jetpack is required. EmailOctopus is optional and remains disabled until the
-administrator configures it.
+A teacher fills it in and ticks the box. You get their inquiry, and they join your newsletter list with their first and last names filled in. The next person leaves the box empty. You get their inquiry, and nothing goes to EmailOctopus.
+
+= Different forms, different lists =
+
+You choose which forms take signups. Your school visits form can add people to a list for teachers, while your newsletter page adds them to your main list. Any form you don't choose carries on as before.
+
+For each one, you can:
+
+* send signups to an EmailOctopus list, or to the list behind one of your EmailOctopus forms.
+* match the form's fields to the ones in your list, and split a full name into first and last.
+* choose the page people see after they press Send.
+* write your own messages for people who have joined, need to confirm by email, or were already on the list.
+
+If several forms need the same settings, they can share them.
+
+= What stays the same =
+
+Jetpack still runs the form, sends your notifications and saves the responses. If EmailOctopus can't be reached, you still get the message, and your thank-you page can tell the visitor that the signup didn't work.
+
+If Jetpack marks a message as spam, that person isn't added to your list.
+
+= How it differs from EmailOctopus's own plugin =
+
+EmailOctopus's plugin puts forms you've made in EmailOctopus on your site. Use that if a signup form is all you need.
+
+This plugin is for when the form is a Jetpack one, because you're also asking for something else. You need both plugins, because this one uses the EmailOctopus account you've connected in theirs.
+
+= What you need =
+
+You need Jetpack with its forms turned on, an EmailOctopus account, and the official EmailOctopus plugin with your API key in it.
+
+Each list you want to use needs at least one form in EmailOctopus, even if you never put that form on your site, because that's how the plugin finds your lists. When this was written, EmailOctopus's free plan allowed one form, so using several lists may mean paying for a plan.
+
+Your form also has to be listed in **Jetpack → Forms**. Jetpack now puts new forms there for you, but an older form that was built into a page may need making again.
 
 == Installation ==
 
-1. Install and activate Jetpack.
-2. Upload and activate RAN EmailOctopus for Jetpack Forms.
-3. Configure your EmailOctopus API key in the official EmailOctopus WordPress
-   plugin. This plugin reads that plugin's `emailoctopus_api_key` setting and
-   does not provide a separate API-key field.
-4. Create or choose compatible published saved Jetpack forms. The Contact
-   Newsletter Form pattern in the RAN Forms category is a suitable starting point.
-5. Go to Settings > RAN EmailOctopus and create an integration profile.
-6. Save the profile label, assigned forms, and optional destination, then
-   configure the refreshed field choices, success page, and messages.
-7. Configure recipients in Jetpack's native Form notifications settings. This
-   plugin does not replace Jetpack's notification email or WordPress mail path.
-8. Add [ran_emailoctopus_jetpack_forms_subscription_message] in a Shortcode
-   block on the profile's success page to show its newsletter outcome message.
-   A result presented on another page remains inert.
+1. Install and activate Jetpack, and turn on its forms.
+2. Install the official EmailOctopus plugin and add your API key.
+3. In **Plugins → Add Plugin**, search for "RAN EmailOctopus for Jetpack Forms", then install and activate it.
+4. In **Jetpack → Forms**, choose or make a form with an email field and a checkbox. Publish it, and add it to a page. The plugin's **Contact Newsletter Form** pattern has both.
+5. Make a page to thank people after they send the form. Add a Shortcode block with `[ran_emailoctopus_jetpack_forms_subscription_message]` in it, so that they can see if they've joined.
+6. Open **Settings → RAN EmailOctopus for Jetpack Forms**, go to the plugin's own **Settings** tab and choose **Add integration profile**. Name it, tick your form, choose where signups should go, and save.
+7. Under **Step 2**, choose the email field, the checkbox and your thank-you page (called the success page there), then save again. Nobody is added to your list until all three are set.
+8. Choose **Back to integrations** and press **Health** to check the settings, then fill in the form yourself with the box ticked.
 
 == Frequently Asked Questions ==
 
-= Does it change every Jetpack form? =
+= Do people have to tick a box? =
 
-No. It acts only on saved forms assigned to an integration profile, wherever
-they are reused.
+Yes, on most forms. If they leave it empty, nothing about them goes to EmailOctopus.
 
-= Can one configuration be used on several pages? =
+Jetpack also has a consent field that can count sending the form as saying yes. Only choose that for a form that does nothing but sign people up, and says so.
 
-Yes. Reuse an assigned saved form on each route. Several compatible forms may
-share a profile; forms needing different destinations, mappings, success pages,
-or messages belong to separate profiles.
+= Can I ask people to confirm by email? =
 
-= Does each form have its own success-page shortcode? =
+Yes. Turn on double opt-in for the list in EmailOctopus. EmailOctopus then sends the confirmation email, and your thank-you page asks people to look for it.
 
-No. The plugin registers one canonical shortcode, shared by every integration
-profile:
-[ran_emailoctopus_jetpack_forms_subscription_message]. Add that same shortcode
-to every configured success page. All forms assigned to one profile share its
-success page and visitor messages. Forms needing different success pages or
-messages belong to separate profiles.
+= What if someone is already on my list? =
 
-Separate profiles may use different success pages or share one page. After a
-submission, a one-time result token tells the shortcode which profile's message
-to display. Without a valid token, or on the wrong page, it displays nothing.
+They aren't added again, and their details in EmailOctopus don't change. Your thank-you page tells them they've already signed up. The same goes for someone who has unsubscribed, so ticking the box may not bring them back.
 
-= Why does the health check say EmailOctopus routing is disabled? =
+That means anyone who types in another person's address can find out that it's on your list. If that worries you, rewrite the message for people who are already on the list so that it matches the one for new signups.
 
-Routing needs authoritative saved-form identity from Jetpack and a valid,
-published saved-form target. The health check reports whether the installed
-Jetpack version lacks that capability or a selected form is missing, draft,
-the wrong post type, structurally invalid, or incompatible with its profile's
-field mapping. Repair or unassign that form. Unrelated profiles continue
-operating and the plugin never falls back to a page-scoped integration.
+= Why isn't my form in the settings? =
 
-= How are simultaneous edits handled? =
+It has to be listed in **Jetpack → Forms**, and published. If you built it into a page with an older version of Jetpack, make it again there and swap it in.
 
-Each editor saves only one profile section. A short write lock serializes exact
-simultaneous changes, and a stale tab editing the same profile is rejected
-instead of overwriting newer values. Editing one profile never submits or
-rewrites another profile.
+= Why aren't people being added? =
 
-= Does version 2 migrate the old shared settings? =
+Press **Health** next to the profile. It checks your form, your thank-you page, your field choices and your connection to EmailOctopus, and doesn't add anyone to your list. A common cause is a missing thank-you page.
 
-No. Version 2 is a deliberate clean break. Recreate the required integrations
-as profiles after upgrading. It does not scan pages, rewrite content, retain a
-default profile, or provide legacy selectors and aliases.
+= Does it add everyone who has already filled in my form? =
 
-= Does the plugin send contact notification emails? =
+No. It only works on messages sent after you've set it up.
 
-No. Jetpack's native Form notifications remain responsible for recipients and
-messages. Those notifications continue through WordPress's normal mail path.
-Avoid enabling another EmailOctopus connector for the same saved forms because
-both connectors could process one opt-in.
+= Does it work with RAN Turnstile for Jetpack Forms? =
 
-= Does it work on a multisite network? =
+Yes. Turnstile checks the visitor first, so a bot that it stops never reaches your list.
 
-Yes. Each site has its own profiles and uses its own EmailOctopus API key. To
-activate it for the whole network, network-activate Jetpack first.
+= Does it work on multisite? =
 
-= What happens when I delete the plugin? =
+Yes. Each site has its own settings and its own EmailOctopus key. To activate the plugin for the whole network, activate Jetpack for the network first.
 
-Deleting the plugin removes its profiles, the EmailOctopus form and list names it
-saved, and the newsletter results it added to Jetpack form submissions, on every
-site if you use a network. The submissions themselves stay, and so does the API
-key, which belongs to the official EmailOctopus plugin.
+= What happens if I delete the plugin? =
 
-= What happens when EmailOctopus is not configured? =
-
-The contact form still works through Jetpack. No subscription request is made.
+Your forms go back to being ordinary Jetpack forms. The plugin removes its settings, and its notes about who signed up from your saved responses, on every site if you use a network. Your responses, your EmailOctopus key and the people on your list all stay.
 
 == External services ==
 
-This plugin uses or can be configured to use third-party services:
+This plugin sends newsletter signups to EmailOctopus.
 
-* Jetpack Forms provides the required form blocks. Its terms and privacy policy
-  are available at https://automattic.com/legal/.
-* EmailOctopus is contacted from the administration area while an administrator
-  edits destination choices, resolves custom fields, or explicitly runs a
-  profile health check. Those requests use the API key configured through the
-  official EmailOctopus plugin and retrieve account form or list configuration;
-  they do not send visitor form values. When a visitor opts in through an
-  eligible configured form, the visitor's email address and deliberately mapped
-  fields are sent to https://emailoctopus.com/api/1.6/. See
-  https://emailoctopus.com/legal/privacy.
+* **When someone ticks the box and sends the form,** your site sends EmailOctopus their email address, any other fields you've matched, and your API key. If they don't tick it, nothing is sent.
+* **When you open a profile's settings or run a health check,** your site sends EmailOctopus your API key and asks for the names and fields of your forms and lists. It doesn't send anything about your visitors.
 
-Site administrators are responsible for their notices, consent, and provider
-accounts before enabling external services.
+You may need to mention this in your privacy policy. See EmailOctopus's [terms](https://emailoctopus.com/legal/terms) and [privacy policy](https://emailoctopus.com/legal/privacy).
+
+Jetpack handles the form itself under its own terms. See the [Jetpack Privacy Center](https://jetpack.com/support/privacy/) and [Automattic's Terms of Service](https://wordpress.com/tos/).
+
+This plugin is made by [Rockets Are Nostalgic](https://rocketsarenostalgic.com/). It isn't affiliated with EmailOctopus, Automattic or Jetpack. We also make [other WordPress plugins](https://wordpress.org/plugins/author/rocketsarenostalgic/).
 
 == Screenshots ==
 

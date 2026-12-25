@@ -32,7 +32,9 @@ behavior. A saved form can belong to only one integration profile.
 - An EmailOctopus account when subscriptions are enabled.
 
 The plugin reads the API key configured by the official EmailOctopus WordPress
-plugin. It does not provide a second credential field.
+plugin, from its `emailoctopus_api_key` option. It does not provide a second
+credential field. Lists appear as destinations only if they have at least one
+EmailOctopus form.
 
 ## Multisite and removal
 
@@ -51,7 +53,9 @@ key, which belongs to the official EmailOctopus plugin.
 2. Install and activate the official EmailOctopus WordPress plugin, then connect
    it to the required EmailOctopus account.
 3. Install and activate RAN EmailOctopus for Jetpack Forms.
-4. Create or choose compatible published saved Jetpack forms.
+4. Create or choose compatible published saved Jetpack forms. The **Contact
+   Newsletter Form** pattern, in the **RAN EmailOctopus Forms** category, is a
+   suitable starting point.
 5. Open **Settings > RAN EmailOctopus for Jetpack Forms**.
 6. Create an integration profile and assign its saved forms.
 7. Select an EmailOctopus destination and save the profile.
@@ -96,6 +100,9 @@ they have different responsibilities:
 - RAN EmailOctopus handles configured newsletter subscriptions.
 
 Akismet can also remain enabled alongside both plugins.
+
+Don't connect the same saved form to EmailOctopus through another plugin as well.
+Both would act on the same signup.
 
 ## Extension points
 
