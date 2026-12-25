@@ -72,6 +72,95 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Field_Mapping_Test extends WP_UnitT
 	}
 
 	/**
+	 * Only a ticked checkbox or consent field counts, in any language.
+	 *
+	 * @dataProvider provide_consent_values
+	 *
+	 * @param array<string,mixed>  $all_values  Submitted Jetpack values.
+	 * @param array<string,string> $field_types Submitted field types.
+	 * @param bool                 $expected    Whether the visitor opted in.
+	 * @return void
+	 */
+	public function test_only_a_ticked_box_is_consent( $all_values, $field_types, $expected ) {
+		$this->assertSame( $expected, EmailOctopusFieldMapper::has_submitted_consent( $all_values, $field_types, 'consent' ) );
+	}
+
+	/**
+	 * Submitted consent values.
+	 *
+	 * @return array<string,array{array<string,mixed>,array<string,string>,bool}>
+	 */
+	public function provide_consent_values() {
+		$box = array( '2_Consent' => 'checkbox' );
+
+		return array(
+			'English'               => array( array( '2_Consent' => 'Yes' ), $box, true ),
+			'German'                => array( array( '2_Consent' => 'Ja' ), $box, true ),
+			'Japanese'              => array( array( '2_Consent' => 'はい' ), $box, true ),
+			'consent field'         => array( array( '2_Consent' => 'Ja' ), array( '2_Consent' => 'consent' ), true ),
+			'key encoded on saving' => array( array( '2_Consent &' => 'Yes' ), array( '2_Consent &amp;' => 'checkbox' ), true ),
+			'unticked'              => array( array( '2_Consent' => '' ), $box, false ),
+			'only spaces'           => array( array( '2_Consent' => '  ' ), $box, false ),
+			'empty list'            => array( array( '2_Consent' => array() ), $box, false ),
+			'zero'                  => array( array( '2_Consent' => '0' ), $box, false ),
+			'no'                    => array( array( '2_Consent' => 'No' ), $box, false ),
+			'not submitted'         => array( array( '1_Email' => 'reader@example.com' ), $box, false ),
+			'unknown type'          => array( array( '2_Consent' => 'Yes' ), array(), false ),
+			'radio answered no'     => array( array( '2_Consent' => 'Nein' ), array( '2_Consent' => 'radio' ), false ),
+			'text with same label'  => array(
+				array(
+					'1_Consent' => 'no thanks',
+					'2_Consent' => '',
+				),
+				array(
+					'1_Consent' => 'text',
+					'2_Consent' => 'checkbox',
+				),
+				false,
+			),
+		);
+	}
+
+	/**
+	 * The key offered in the settings matches the one Jetpack submits.
+	 *
+	 * Jetpack encodes commas and some other characters only in the submission.
+	 *
+	 * @dataProvider provide_encoded_labels
+	 *
+	 * @param string $label         Label in the saved form.
+	 * @param string $submitted_key Key in Jetpack's submitted values.
+	 * @return void
+	 */
+	public function test_label_punctuation_does_not_block_consent( $label, $submitted_key ) {
+		$form_id = self::factory()->post->create(
+			array(
+				'post_type'    => 'jetpack_form',
+				'post_status'  => 'publish',
+				'post_content' => wp_slash( '<!-- wp:jetpack/contact-form --><div class="wp-block-jetpack-contact-form"><!-- wp:jetpack/field-checkbox --><div><!-- wp:jetpack/option ' . serialize_block_attributes( array( 'label' => $label ) ) . ' /--></div><!-- /wp:jetpack/field-checkbox --></div><!-- /wp:jetpack/contact-form -->' ),
+			)
+		);
+		$fields  = EmailOctopusFieldMapper::get_newsletter_source_fields_for_saved_form( $form_id );
+
+		$this->assertCount( 1, $fields );
+		$this->assertTrue( EmailOctopusFieldMapper::has_submitted_consent( array( $submitted_key => 'Yes' ), array( $submitted_key => 'checkbox' ), $fields[0]['key'] ) );
+	}
+
+	/**
+	 * Saved labels and the keys Jetpack submits for them.
+	 *
+	 * @return array<string,array{string,string}>
+	 */
+	public function provide_encoded_labels() {
+		return array(
+			'comma'     => array( 'Yes, sign me up', '2_Yes&#44; sign me up' ),
+			'brackets'  => array( 'News [monthly]', '2_News &#91;monthly&#93;' ),
+			'ampersand' => array( 'News &amp; offers', '2_News & offers' ),
+			'space'     => array( 'News&nbsp;letter', '2_News&nbsp;letter' ),
+		);
+	}
+
+	/**
 	 * A one-word value is intentionally omitted by remaining_words.
 	 *
 	 * @return void

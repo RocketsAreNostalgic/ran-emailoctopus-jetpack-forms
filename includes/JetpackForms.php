@@ -247,7 +247,7 @@ final class JetpackForms {
 			return;
 		}
 
-		if ( ! self::has_newsletter_opt_in( $all_values, (string) ( $configuration['newsletter_source'] ?? '' ) ) ) {
+		if ( ! self::has_newsletter_opt_in( absint( $post_id ), $all_values, (string) ( $configuration['newsletter_source'] ?? '' ) ) ) {
 			return;
 		}
 
@@ -340,6 +340,48 @@ final class JetpackForms {
 	 * @return int|null
 	 */
 	private static function get_feedback_form_id( $feedback_id ) {
+		$feedback = self::get_feedback( $feedback_id );
+
+		if ( null === $feedback || ! method_exists( $feedback, 'get_form_id' ) ) {
+			return null;
+		}
+
+		return absint( $feedback->get_form_id() );
+	}
+
+	/**
+	 * Read the type of each submitted field from Jetpack's record of the submission.
+	 *
+	 * The visitor may have used an older copy of the form, so the saved form can't
+	 * say what kind of field they answered.
+	 *
+	 * @param int $feedback_id Feedback post ID.
+	 * @return array<string,string> Field types by submitted key. Empty if unavailable.
+	 */
+	private static function get_submitted_field_types( $feedback_id ) {
+		$feedback = self::get_feedback( $feedback_id );
+		$types    = array();
+
+		if ( null === $feedback || ! method_exists( $feedback, 'get_fields' ) ) {
+			return $types;
+		}
+
+		foreach ( (array) $feedback->get_fields() as $field ) {
+			if ( is_object( $field ) && method_exists( $field, 'get_key' ) && method_exists( $field, 'get_type' ) ) {
+				$types[ (string) $field->get_key() ] = (string) $field->get_type();
+			}
+		}
+
+		return $types;
+	}
+
+	/**
+	 * Load Jetpack's record of a submission.
+	 *
+	 * @param int $feedback_id Feedback post ID.
+	 * @return object|null
+	 */
+	private static function get_feedback( $feedback_id ) {
 		$class_name = '\\Automattic\\Jetpack\\Forms\\ContactForm\\Feedback';
 
 		if ( ! class_exists( $class_name ) || ! method_exists( $class_name, 'get' ) ) { // @phpstan-ignore function.alreadyNarrowedType (Analysis sees the test double. Older Jetpack versions lack this method.)
@@ -349,11 +391,7 @@ final class JetpackForms {
 		try {
 			$feedback = $class_name::get( $feedback_id );
 
-			if ( ! is_object( $feedback ) || ! method_exists( $feedback, 'get_form_id' ) ) {
-				return null;
-			}
-
-			return absint( $feedback->get_form_id() );
+			return is_object( $feedback ) ? $feedback : null;
 		} catch ( \Throwable $exception ) {
 			unset( $exception );
 			return null;
@@ -388,11 +426,12 @@ final class JetpackForms {
 	/**
 	 * Whether submitted fields include the configured newsletter opt-in.
 	 *
-	 * @param array  $all_values Contact form fields.
-	 * @param string $source     Explicit profile consent source.
+	 * @param int    $feedback_id Feedback post ID.
+	 * @param array  $all_values  Contact form fields.
+	 * @param string $source      Explicit profile consent source.
 	 * @return bool
 	 */
-	private static function has_newsletter_opt_in( $all_values, $source ) {
-		return EmailOctopusFieldMapper::has_truthy_submitted_value( $all_values, $source );
+	private static function has_newsletter_opt_in( $feedback_id, $all_values, $source ) {
+		return EmailOctopusFieldMapper::has_submitted_consent( $all_values, self::get_submitted_field_types( $feedback_id ), $source );
 	}
 }
