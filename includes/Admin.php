@@ -107,11 +107,12 @@ final class Admin {
 		$ran_admin_shell   = array(
 			'name'             => __( 'RAN EmailOctopus for Jetpack Forms', 'ran-emailoctopus-jetpack-forms' ),
 			'home_url'         => $overview_url,
-			'strapline'        => __( 'Connect selected Jetpack forms to EmailOctopus.', 'ran-emailoctopus-jetpack-forms' ),
+			'color_scheme'     => 'inverse',
+			'strapline'        => __( 'Rockets Are Nostalgic', 'ran-emailoctopus-jetpack-forms' ),
 			'logo'             => array(
 				'url'    => RAN_EMAILOCTOPUS_JETPACK_FORMS_PLUGIN_URL . 'assets/ran-emailoctopus-mark.svg',
-				'width'  => 54,
-				'height' => 54,
+				'width'  => 32,
+				'height' => 32,
 			),
 			'navigation_label' => __( 'RAN EmailOctopus', 'ran-emailoctopus-jetpack-forms' ),
 			'navigation'       => array(
@@ -128,6 +129,7 @@ final class Admin {
 			),
 		);
 		?>
+		<div class="ran-admin-shell-notices"><hr class="wp-header-end"></div>
 		<?php include RAN_EMAILOCTOPUS_JETPACK_FORMS_PLUGIN_DIR . 'includes/generated/ran-admin-shell.php'; ?>
 		<div class="wrap ran-emailoctopus-jetpack-forms-admin">
 			<?php
@@ -1037,7 +1039,7 @@ final class Admin {
 		if ( 'error' === $notice ) {
 			self::render_error_box( self::rejected_message() );
 		} elseif ( isset( $messages[ $notice ] ) ) {
-			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $messages[ $notice ] ) . '</p></div>';
+			echo '<div class="notice notice-success is-dismissible inline"><p>' . esc_html( $messages[ $notice ] ) . '</p></div>';
 		}
 	}
 
@@ -1144,6 +1146,6 @@ final class Admin {
 
 	/** Render an escaped error panel. */
 	private static function render_error_box( $message ) {
-		echo '<div class="notice notice-error"><p>' . esc_html( $message ) . '</p></div>';
+		echo '<div class="notice notice-error inline"><p>' . esc_html( $message ) . '</p></div>';
 	}
 }
