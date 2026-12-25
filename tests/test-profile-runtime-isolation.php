@@ -33,9 +33,10 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Runtime_Isolation_Test extends WP_U
 		parent::set_up();
 		delete_option( Settings::OPTION_NAME );
 		delete_option( 'emailoctopus_api_key' );
-		Feedback::$form_ids = array();
-		$_GET               = array();
-		$_POST              = array();
+		Feedback::$form_ids    = array();
+		Feedback::$field_types = array();
+		$_GET                  = array();
+		$_POST                 = array();
 	}
 
 	/**
@@ -626,6 +627,37 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Runtime_Isolation_Test extends WP_U
 	}
 
 	/**
+	 * An answer given on an older copy of the form isn't read as a ticked box.
+	 *
+	 * The saved form now has a checkbox, but the visitor's copy had a radio field.
+	 *
+	 * @return void
+	 */
+	public function test_answer_from_an_older_form_is_not_consent() {
+		$form_id = $this->create_saved_form();
+		$success = $this->create_success_page();
+
+		$this->store_profiles( array( self::PROFILE_A => $this->profile( 'Alpha', array( $form_id ), $success, 'list-alpha' ) ) );
+		update_option( 'emailoctopus_api_key', 'test-api-key' );
+		$request_count = 0;
+		$http_mock     = static function () use ( &$request_count ) {
+			++$request_count;
+			return new WP_Error( 'unexpected_request' );
+		};
+		add_filter( 'pre_http_request', $http_mock );
+		$values = array(
+			'1_Email'   => 'reader@example.com',
+			'2_Consent' => 'Nein',
+		);
+		$this->submit( self::PROFILE_A, $form_id, $values, 'publish', 'radio' );
+		$this->assertSame( 0, $request_count );
+
+		$this->submit( self::PROFILE_A, $form_id, array_merge( $values, array( '2_Consent' => 'Ja' ) ) );
+		$this->assertSame( 1, $request_count );
+		remove_filter( 'pre_http_request', $http_mock );
+	}
+
+	/**
 	 * Spam and trash feedback never reach EmailOctopus.
 	 *
 	 * @dataProvider rejected_status_provider
@@ -804,19 +836,23 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Runtime_Isolation_Test extends WP_U
 	/**
 	 * Submit one signed form through the post-send hook.
 	 *
-	 * @param string              $profile_id Profile UUID.
-	 * @param int                 $form_id    Saved form ID.
-	 * @param array<string,mixed> $values     Submitted values.
-	 * @param string              $status     Feedback status.
+	 * @param string              $profile_id   Profile UUID.
+	 * @param int                 $form_id      Saved form ID.
+	 * @param array<string,mixed> $values       Submitted values.
+	 * @param string              $status       Feedback status.
+	 * @param string              $consent_type Type of the submitted consent field.
 	 * @return int
 	 */
-	private function submit( $profile_id, $form_id, $values, $status = 'publish' ) {
+	private function submit( $profile_id, $form_id, $values, $status = 'publish', $consent_type = 'checkbox' ) {
 		$feedback_id = self::factory()->post->create( array( 'post_status' => $status ) );
 		$context     = $this->context_from_html( $this->render_form_html( $form_id ) );
 
 		$this->assertSame( $profile_id, $context[ JetpackForms::PROFILE_FIELD ] );
 		$_POST                              = $context;
 		Feedback::$form_ids[ $feedback_id ] = $form_id;
+		foreach ( array_keys( $values ) as $key ) {
+			Feedback::$field_types[ $feedback_id ][ $key ] = 0 === strpos( $key, '2_' ) ? $consent_type : 'text';
+		}
 		JetpackForms::subscribe_newsletter_opt_in( $feedback_id, array(), '', '', array(), $values, array() );
 
 		return $feedback_id;

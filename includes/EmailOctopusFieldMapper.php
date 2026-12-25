@@ -370,35 +370,39 @@ final class EmailOctopusFieldMapper {
 	}
 
 	/**
-	 * Whether a submitted checkbox or consent field was ticked.
+	 * Whether the visitor ticked the configured checkbox or consent field.
 	 *
 	 * Jetpack submits its translation of "Yes" for a ticked box and nothing for an
-	 * unticked one, so any other answer counts as ticked. The caller must already
-	 * have checked that the source is a checkbox or consent field.
+	 * unticked one, so the answer can be in any language. That is only safe for these
+	 * field types: a "No" typed or chosen in another field must never count. The source
+	 * must therefore match exactly one submitted field, of a supported type.
 	 *
-	 * @param array<string,mixed> $all_values Submitted Jetpack values.
-	 * @param string              $source     Normalized source key.
+	 * @param array<string,mixed>  $all_values  Submitted Jetpack values.
+	 * @param array<string,string> $field_types Submitted field types by the same keys.
+	 * @param string               $source      Normalized source key.
 	 * @return bool
 	 */
-	public static function has_truthy_submitted_value( $all_values, $source ) {
-		$source = self::normalize_source_key( $source );
-		$value  = self::get_submitted_value_raw( $all_values, $source );
+	public static function has_submitted_consent( $all_values, $field_types, $source ) {
+		$source  = self::normalize_source_key( $source );
+		$matches = array();
 
-		if ( null === $value ) {
+		foreach ( array_intersect_key( $all_values, $field_types ) as $key => $value ) {
+			if ( '' !== $source && self::normalize_submitted_key( $key ) === $source ) {
+				$matches[ $key ] = $value;
+			}
+		}
+
+		if ( 1 !== count( $matches ) || ! in_array( $field_types[ key( $matches ) ], self::NEWSLETTER_SOURCE_FIELD_TYPES, true ) ) {
 			return false;
 		}
+
+		$value = reset( $matches );
 
 		if ( is_array( $value ) ) {
 			$value = reset( $value );
 		}
 
-		if ( is_bool( $value ) ) {
-			return $value;
-		}
-
-		$value = strtolower( trim( (string) $value ) );
-
-		return ! in_array( $value, array( '', '0', 'no', 'false', 'off' ), true );
+		return ! in_array( strtolower( trim( (string) $value ) ), array( '', '0', 'no', 'false', 'off' ), true );
 	}
 
 	/**
@@ -716,9 +720,7 @@ final class EmailOctopusFieldMapper {
 	 */
 	private static function get_submitted_value_raw( $all_values, $source ) {
 		foreach ( $all_values as $key => $value ) {
-			$key = preg_replace( '/^\d+_/', '', (string) $key );
-
-			if ( self::normalize_source_key( is_string( $key ) ? $key : '' ) !== $source ) {
+			if ( self::normalize_submitted_key( $key ) !== $source ) {
 				continue;
 			}
 
@@ -726,6 +728,16 @@ final class EmailOctopusFieldMapper {
 		}
 
 		return null;
+	}
+
+	/**
+	 * Normalize a submitted key, without the position Jetpack puts before the label.
+	 *
+	 * @param int|string $key Submitted key, such as `2_Consent`.
+	 * @return string
+	 */
+	private static function normalize_submitted_key( $key ) {
+		return self::normalize_source_key( (string) preg_replace( '/^\d+_/', '', (string) $key ) );
 	}
 
 	/**

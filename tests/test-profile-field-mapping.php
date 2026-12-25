@@ -72,36 +72,51 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Field_Mapping_Test extends WP_UnitT
 	}
 
 	/**
-	 * A ticked box counts in any language, and an unticked or missing one never does.
+	 * Only a ticked checkbox or consent field counts, in any language.
 	 *
 	 * @dataProvider provide_consent_values
 	 *
-	 * @param array<string,mixed> $all_values Submitted Jetpack values.
-	 * @param bool                $expected   Whether the visitor opted in.
+	 * @param array<string,mixed>  $all_values  Submitted Jetpack values.
+	 * @param array<string,string> $field_types Submitted field types.
+	 * @param bool                 $expected    Whether the visitor opted in.
 	 * @return void
 	 */
-	public function test_consent_does_not_depend_on_the_site_language( $all_values, $expected ) {
-		$this->assertSame( $expected, EmailOctopusFieldMapper::has_truthy_submitted_value( $all_values, 'consent' ) );
+	public function test_only_a_ticked_box_is_consent( $all_values, $field_types, $expected ) {
+		$this->assertSame( $expected, EmailOctopusFieldMapper::has_submitted_consent( $all_values, $field_types, 'consent' ) );
 	}
 
 	/**
 	 * Submitted consent values.
 	 *
-	 * @return array<string,array{array<string,mixed>,bool}>
+	 * @return array<string,array{array<string,mixed>,array<string,string>,bool}>
 	 */
 	public function provide_consent_values() {
+		$box = array( '2_Consent' => 'checkbox' );
+
 		return array(
-			'English'       => array( array( '2_Consent' => 'Yes' ), true ),
-			'German'        => array( array( '2_Consent' => 'Ja' ), true ),
-			'Japanese'      => array( array( '2_Consent' => 'はい' ), true ),
-			'boolean true'  => array( array( '2_Consent' => true ), true ),
-			'unticked'      => array( array( '2_Consent' => '' ), false ),
-			'only spaces'   => array( array( '2_Consent' => '  ' ), false ),
-			'empty list'    => array( array( '2_Consent' => array() ), false ),
-			'zero'          => array( array( '2_Consent' => '0' ), false ),
-			'no'            => array( array( '2_Consent' => 'No' ), false ),
-			'boolean false' => array( array( '2_Consent' => false ), false ),
-			'not submitted' => array( array( '1_Email' => 'reader@example.com' ), false ),
+			'English'              => array( array( '2_Consent' => 'Yes' ), $box, true ),
+			'German'               => array( array( '2_Consent' => 'Ja' ), $box, true ),
+			'Japanese'             => array( array( '2_Consent' => 'はい' ), $box, true ),
+			'consent field'        => array( array( '2_Consent' => 'Ja' ), array( '2_Consent' => 'consent' ), true ),
+			'unticked'             => array( array( '2_Consent' => '' ), $box, false ),
+			'only spaces'          => array( array( '2_Consent' => '  ' ), $box, false ),
+			'empty list'           => array( array( '2_Consent' => array() ), $box, false ),
+			'zero'                 => array( array( '2_Consent' => '0' ), $box, false ),
+			'no'                   => array( array( '2_Consent' => 'No' ), $box, false ),
+			'not submitted'        => array( array( '1_Email' => 'reader@example.com' ), $box, false ),
+			'unknown type'         => array( array( '2_Consent' => 'Yes' ), array(), false ),
+			'radio answered no'    => array( array( '2_Consent' => 'Nein' ), array( '2_Consent' => 'radio' ), false ),
+			'text with same label' => array(
+				array(
+					'1_Consent' => 'no thanks',
+					'2_Consent' => '',
+				),
+				array(
+					'1_Consent' => 'text',
+					'2_Consent' => 'checkbox',
+				),
+				false,
+			),
 		);
 	}
 
