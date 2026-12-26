@@ -1,8 +1,8 @@
 # RAN Forms artwork studies — 19 July 2026
 
 These are original Rockets Are Nostalgic visual studies for **RAN EmailOctopus for
-Jetpack Forms**. None of them are used anymore. The
-[current artwork](../../README.md) replaced them in December 2026.
+Jetpack Forms**. None of them were used. The
+[current artwork](../../README.md) dates from December 2026.
 
 Each direction has the standard WordPress.org directory raster sizes:
 

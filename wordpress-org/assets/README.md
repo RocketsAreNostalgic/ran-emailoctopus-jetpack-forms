@@ -19,7 +19,7 @@ These are the images for a WordPress.org plugin page. The plugin doesn't load th
 
 The captions are in `readme.txt`, under **Screenshots**, in the same order. The screenshots show a made-up site. If you retake one, leave out real keys and visitor details.
 
-The banner and icon are part of a set for RAN plugins, numbered by volume. This one is `0200-04`. The background is rose (`#e8b1ac`) and the ink is dark brown (`#3b2322`). The lettering is Public Sans, which has an open license (SIL OFL 1.1). It's part of the image, so the plugin doesn't load a font.
+The banner and icon are part of a set for RAN plugins, numbered by volume. This one is `0200-04`. The background is rose (`#e8b1ac`) and the ink is dark brown (`#3b2322`). The lettering is Public Sans, which has an open license (SIL OFL 1.1). It's part of the image, so the plugin doesn't load a font. The volume number isn't a font. We drew it.
 
 The artwork is our own, and doesn't use the EmailOctopus or Jetpack logos. Keep it that way if you replace it. Don't overwrite older artwork in `drafts/`. Add a new dated folder instead.
 
