@@ -1,41 +1,23 @@
-# Protected WordPress.org deployment
+# WordPress.org deployment
 
-GitHub is the canonical release source. Profile B publishes only the exact
-Quality-tested plugin ZIP and its SHA-256 file, then makes the GitHub release
-immutable. The WordPress.org workflow runs only after the canonical
-`Release Please` workflow has completed successfully and independently binds
-that exact main commit to one immutable GitHub release before it can enter the
-protected deployment environment.
+**RAN EmailOctopus for Jetpack Forms technical documentation** · Rockets Are Nostalgic
 
-Routine deployment is disabled while `deployment.json` has `enabled: false`.
-There is no manual bypass. Do not set a `wordpressOrgSlug`, add environment
-secrets, or enable deployment until WordPress.org has approved the manually
-submitted ZIP and assigned the real slug.
+---
 
-## First activation
+Publishing to WordPress.org is turned off. While `enabled` is `false` in [`deployment.json`](deployment.json), releases go only to GitHub, and there's no manual way around it.
 
-The initial WordPress.org review remains a manual submission of the exact
-reviewed release ZIP. After WordPress.org assigns the production slug:
+When it's on, each new GitHub release is also sent to WordPress.org. The workflow first checks that the ZIP and its checksum are the ones published on GitHub. A problem on the WordPress.org side doesn't affect the GitHub release.
 
-1. configure `WORDPRESS_ORG_USERNAME` and `WORDPRESS_ORG_PASSWORD` only in
-   the protected `wordpress-org` GitHub Environment;
-2. commit the assigned `wordpressOrgSlug` to `deployment.json`;
-3. set `enabled` to `true`;
-4. set `syncListingAssets` to `true` only when the committed
-   `wordpress-org/assets/` artwork should be synchronized with that release;
-5. review and merge those source-controlled changes normally.
+## Turn it on
 
-The next qualified immutable GitHub release will then be eligible for the
-protected SVN deployment. A failed or unavailable WordPress.org deployment
-does not mutate or replace the canonical GitHub release; remediation uses a
-new source fix, fresh qualification, and a new version/tag.
+The first submission to WordPress.org is made by hand, with the ZIP from a GitHub release. Do the rest only after WordPress.org has approved the plugin and given it a slug.
 
-## Listing assets
+1. Add `WORDPRESS_ORG_USERNAME` and `WORDPRESS_ORG_PASSWORD` to the protected `wordpress-org` environment on GitHub, and nowhere else.
+2. In `deployment.json`, set `wordpressOrgSlug` to the approved slug and `enabled` to `true`.
+3. Set `syncListingAssets` to `true` only if the artwork should be sent too.
+4. Merge the change through a reviewed pull request. It applies from the next release.
 
-`syncListingAssets` is the only routine switch for copying the committed
-listing artwork to SVN `assets/`. It is deliberately source controlled rather
-than a workflow-dispatch input. Leave it `false` when only plugin
-`trunk`/tag contents should change.
+## Where next
 
-Listing artwork remains outside the installable plugin ZIP and is never copied
-to SVN `trunk` or release tags.
+- [Releases](../RELEASE.md): how a version is built and published.
+- [Directory artwork](assets/README.md): the images for the plugin's directory page.

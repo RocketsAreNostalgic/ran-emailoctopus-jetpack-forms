@@ -1,182 +1,102 @@
 # RAN EmailOctopus for Jetpack Forms
 
-RAN EmailOctopus for Jetpack Forms connects selected saved Jetpack Forms to
-EmailOctopus.
+**Overview** · Rockets Are Nostalgic
 
-It exists to keep newsletter subscription routing separate from form delivery
-and visitor verification. It is designed as a companion to RAN Turnstile for
-Jetpack Forms, but either plugin can be used independently.
+---
 
-This plugin handles opt-in subscription behavior. Jetpack remains responsible
-for the form, notifications and feedback storage. RAN Turnstile can protect the
-same forms without taking over their EmailOctopus configuration.
+RAN EmailOctopus for Jetpack Forms lets people join your EmailOctopus list from the Jetpack forms you already have. Put a box to tick on your form, and anyone who ticks it is added to your list when they press Send.
 
-## What it does
+For example, suppose a small theater has a form for group bookings, with a box that says "Send me news about shows and tickets". A teacher fills it in and ticks the box. The theater gets the inquiry, and the teacher joins its newsletter list. The next person leaves the box empty. The theater gets that inquiry too, and nothing goes to EmailOctopus.
 
-- Groups selected saved Jetpack forms into independent integration profiles.
-- Connects each profile to an EmailOctopus list or form.
-- Maps compatible Jetpack fields to EmailOctopus fields.
-- Sends only opted-in submissions to EmailOctopus.
-- Redirects successful submissions to a configured success page.
-- Displays profile-specific subscription results and visitor messages.
-- Provides profile health checks without affecting unrelated integrations.
+Jetpack still runs the form, sends your notifications and saves the responses. If EmailOctopus can't be reached, you still get the message.
 
-Unassigned forms continue through Jetpack without EmailOctopus subscription
-behavior. A saved form can belong to only one integration profile.
+## What you need
 
-## Requirements
+- WordPress 6.8 or newer.
+- PHP 8.0 or newer.
+- Jetpack, with its forms turned on.
+- An EmailOctopus account. Each list you want to use needs at least one EmailOctopus form, even if you never put that form on your site, because that's how the plugin finds your lists.
+- The official EmailOctopus plugin, with your API key in it. This plugin uses the same key.
 
-- WordPress 6.8 or later.
-- PHP 8.0 or later.
-- Jetpack with saved Jetpack Forms.
-- An EmailOctopus account when subscriptions are enabled.
+## Install
 
-The plugin reads the API key configured by the official EmailOctopus WordPress
-plugin, from its `emailoctopus_api_key` option. It does not provide a second
-credential field. Lists appear as destinations only if they have at least one
-EmailOctopus form.
+1. Install and activate Jetpack, and turn on its forms.
+2. Install the official EmailOctopus plugin and add your API key.
+3. Download `ran-emailoctopus-jetpack-forms-<version>.zip` from [Releases](https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms/releases). Don't use GitHub's **Source code** archives.
+4. In WordPress, open **Plugins → Add Plugin → Upload Plugin**, upload the ZIP, and activate **RAN EmailOctopus for Jetpack Forms**.
 
-## Multisite and removal
+The plugin doesn't update itself. To update, upload the ZIP from a newer release the same way, and let WordPress replace the installed version. Your settings are kept.
 
-The plugin works on a multisite network. Each site has its own profiles and uses
-its own EmailOctopus API key. To activate it for the whole network,
-network-activate Jetpack first.
+## Set up a form
 
-Deleting the plugin removes its profiles, the EmailOctopus form and list names it
-saved, and the newsletter results it added to Jetpack form submissions, on every
-site if you use a network. The submissions themselves stay, and so does the API
-key, which belongs to the official EmailOctopus plugin.
+1. In **Jetpack → Forms**, choose or make a form with an email field and a checkbox. Publish it, and add it to a page.
+2. Make a page to thank people after they send the form. Add a Shortcode block with `[ran_emailoctopus_jetpack_forms_subscription_message]` in it, so that they can see if they've joined.
+3. Open **Settings → RAN EmailOctopus for Jetpack Forms**, go to the **Settings** tab and choose **Add integration profile**. Name the profile, tick your form, choose where signups should go, and save.
+4. Under **Step 2**, choose the email field, the checkbox and your thank-you page, which is called the success page there. You can also match other fields to the ones in your list, and write your own messages. Save again.
+5. Choose **Back to integrations** and press **Health** to check the settings. This doesn't add anyone to your list.
+6. Fill in the form yourself, with the box ticked.
 
-## Setup
+Nobody is added to your list until the email field, the checkbox and the success page are all set.
 
-1. Install and activate Jetpack.
-2. Install and activate the official EmailOctopus WordPress plugin, then connect
-   it to the required EmailOctopus account.
-3. Install and activate RAN EmailOctopus for Jetpack Forms.
-4. Create or choose compatible published saved Jetpack forms. You can
-   also insert the **Contact Newsletter Form** pattern, in the **RAN EmailOctopus
-   Forms** category, in a page. Jetpack saves it as a form.
-5. Open **Settings > RAN EmailOctopus for Jetpack Forms**.
-6. Create an integration profile and assign its saved forms.
-7. Select an EmailOctopus destination and save the profile.
-8. Configure the email and consent sources, field mappings, success page and
-   visitor messages.
-9. Add `[ran_emailoctopus_jetpack_forms_subscription_message]` to the configured
-   success page in a Shortcode block.
-10. Run the profile health check and test an opted-in submission.
+To start from a ready-made form, add the **Contact Newsletter Form** pattern to a page. It's in the **RAN EmailOctopus Forms** category. Jetpack saves it as a form for you.
 
-Jetpack's native **Form notifications** settings continue to control email
-recipients. This plugin does not replace WordPress mail handling.
+## Use
 
-## Success pages and the shared shortcode
+### Profiles
 
-The plugin registers one canonical success-page shortcode, shared by every
-integration profile:
+A profile holds the settings for one or more forms: where signups go, which fields are used, the success page and the messages. Forms that need different settings need separate profiles. A form you don't add to a profile works as it did before.
 
-`[ran_emailoctopus_jetpack_forms_subscription_message]`
+### The success page
 
-The shortcode is not unique to a form or profile and does not need a form or
-profile attribute. Add the same shortcode to every page selected as a profile's
-success page.
+Every profile uses the same shortcode, and two profiles can use the same page. The plugin works out which message to show from the form that was sent. The message appears once, for up to 10 minutes after the form is sent, and only on the success page for that form. At any other time the shortcode shows nothing.
 
-- One profile may own one or more saved Jetpack forms. Those forms share that
-  profile's success page and visitor messages.
-- Forms that need different success pages or messages must use separate
-  profiles.
-- Separate profiles may use different success pages or share one success page.
-  A one-time result token selects the correct profile and message after each
-  submission.
+### With RAN Turnstile for Jetpack Forms
 
-Without a valid result token, or when viewed on a page other than the resolved
-profile's success page, the shortcode displays nothing.
+Both plugins can work on the same form. Turnstile checks the visitor first, so a bot that it stops never reaches your list. You can keep Akismet on too. If Jetpack marks a message as spam, that person isn't added.
 
-## Using it with RAN Turnstile
+### Change the settings in code
 
-RAN EmailOctopus and RAN Turnstile can operate on the same Jetpack forms because
-they have different responsibilities:
+Developers can change what a profile uses. Each filter receives the saved value, then the profile's ID:
 
-- RAN Turnstile verifies the visitor.
-- Jetpack processes and stores the form submission.
-- RAN EmailOctopus handles configured newsletter subscriptions.
+| Filter                                                     | Value                                                                                                             |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `ran_emailoctopus_jetpack_forms_emailoctopus_form_id`      | ID of the EmailOctopus form.                                                                                      |
+| `ran_emailoctopus_jetpack_forms_emailoctopus_list_id`      | ID of the EmailOctopus list.                                                                                      |
+| `ran_emailoctopus_jetpack_forms_emailoctopus_email_source` | Key of the form's email field.                                                                                    |
+| `ran_emailoctopus_jetpack_forms_newsletter_source`         | Key of the checkbox or consent field.                                                                             |
+| `ran_emailoctopus_jetpack_forms_emailoctopus_field_map`    | Array of matched fields, keyed by EmailOctopus tag. Each has a `source` (the form field's key) and a `transform`. |
+| `ran_emailoctopus_jetpack_forms_contact_success_url`       | Address of the success page.                                                                                      |
 
-Akismet can also remain enabled alongside both plugins.
+A field's key is its label in lowercase, with anything other than a to z and 0 to 9 replaced by underscores. "First name" becomes `first_name`. Give a profile a form ID or a list ID, not both. If you change the success page's address, the shortcode still only works on the page chosen in the settings.
 
-Don't connect the same saved form to EmailOctopus through another plugin as well.
-Both would act on the same signup.
+## Limits worth knowing first
 
-## Extension points
+- **Only forms listed in Jetpack → Forms:** an older form that was built into a page may need making again there.
+- **One profile for each form:** don't connect the same form to EmailOctopus through another plugin either, because both would act on the same signup.
+- **Only a checkbox or Jetpack's consent field counts as a yes:** you can't use a dropdown or a set of choices. The consent field can count sending the form as saying yes, so only choose that for a form that does nothing but sign people up, and says so.
+- **Field labels:** each field you use needs its own label, with at least one letter from a to z, or a number, in it. A label written entirely in another alphabet, such as "Новости", can't be chosen in the settings. Forms that share a profile need the same labels, on the same kinds of field.
+- **People already on your list:** they aren't added again, and their details in EmailOctopus don't change. Someone who has unsubscribed may still count as being on the list.
+- **Page caching:** if a visitor sees a saved copy of the page that's more than about 12 hours old, their signup may be skipped. Leave pages with these forms out of your cache, or clear it more often than that.
+- **On multisite:** each site has its own profiles and its own EmailOctopus key. To activate the plugin for the whole network, activate Jetpack for the network first.
+- **Deleting the plugin:** this removes its profiles, the EmailOctopus names it saved, and its notes about who signed up from your saved responses, on every site if you use a network. The responses, your EmailOctopus key and the people on your list stay.
 
-Profile-aware integrations can adjust the effective configuration through these
-filters. Each receives the effective value followed by the immutable profile ID:
+## What's sent to EmailOctopus
 
-- `ran_emailoctopus_jetpack_forms_contact_success_url`
-- `ran_emailoctopus_jetpack_forms_emailoctopus_form_id`
-- `ran_emailoctopus_jetpack_forms_emailoctopus_list_id`
-- `ran_emailoctopus_jetpack_forms_emailoctopus_email_source`
-- `ran_emailoctopus_jetpack_forms_emailoctopus_field_map`
-- `ran_emailoctopus_jetpack_forms_newsletter_source`
+- **When someone ticks the box and sends the form,** your site sends their email address, any other fields you've matched, and your API key. If they don't tick it, nothing is sent.
+- **When you add a profile, open its settings or run a health check,** your site sends your API key and asks for the names and fields of your forms and lists. It doesn't send anything about your visitors.
 
-## External services
+You're responsible for your own EmailOctopus and Jetpack accounts, and for telling your visitors about these services. See EmailOctopus's [privacy policy](https://emailoctopus.com/legal/privacy) and the [Jetpack Privacy Center](https://jetpack.com/support/privacy/).
 
-Jetpack Forms is a required local plugin dependency. EmailOctopus is contacted
-only when an administrator requests provider information or runs a health check,
-and when an eligible visitor opts in through a configured form.
+## Where next
 
-An opted-in subscription sends the visitor's email address and only the fields
-deliberately mapped by the administrator. Site administrators remain responsible
-for provider accounts, consent and appropriate privacy notices.
+- [Quality checks](https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms/blob/main/QUALITY.md): how to run the checks on your own computer.
+- [Releases](https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms/blob/main/RELEASE.md): how a version is built and published.
+- [Support](https://github.com/RocketsAreNostalgic/.github/blob/main/SUPPORT.md): what to include in a question or bug report, and what to leave out.
+- [Contributing](https://github.com/RocketsAreNostalgic/.github/blob/main/CONTRIBUTING.md): how to report issues and suggest changes.
+- [Security](https://github.com/RocketsAreNostalgic/.github/blob/main/SECURITY.md): how to report a security problem privately.
 
-See [THIRD-PARTY.md](THIRD-PARTY.md) for the dependency and external-service
-inventory.
+## License
 
-## Development
+Licensed under [GPL-2.0-or-later](LICENSE). The license doesn't cover the Rockets Are Nostalgic™ name and logos, which are our trademarks. This project is independent, and isn't affiliated with or endorsed by WordPress, EmailOctopus or Automattic.
 
-```sh
-pnpm install --frozen-lockfile
-composer install --no-interaction
-pnpm check
-pnpm check:generated
-composer check
-WP_TESTS_DIR=/path/to/wordpress-tests-lib composer test:integration
-pnpm release:verify
-```
-
-CI retains WordPress 6.8 / PHP 8.0 / Jetpack 15.5 and current stable WordPress /
-PHP 8.5 / current Jetpack endpoints. The installer resolves the downloaded stable
-WordPress version and selects that release's PHPUnit library. The fresh canonical
-ZIP installation reuses the resolved WordPress version. Plugin Check runs on the
-same ZIP through a shared workflow, which sets its WordPress version (currently
-7.2). Existing source/tooling jobs and the single canonical archive build remain
-unchanged; endpoint checks do not establish every intermediate PHP version or
-replace browser/manual acceptance.
-
-See [AGENTS.md](AGENTS.md) for the complete contributor workflow and
-[RELEASE.md](RELEASE.md) for release management.
-
-## Support
-
-Report bugs and reproducible problems through
-[GitHub Issues](https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms/issues).
-
-RAN EmailOctopus for Jetpack Forms is licensed under
-[GPL-2.0-or-later](LICENSE).
-
-## WordPress frontend baseline
-
-Frontend tooling pins the shared candidate `c7ca14dfadb6584ff3baa1884579f59b2b85c757`,
-qualified in Starter, with WordPress Stylelint config 26.1.0, Stylelint 17.14.1
-and Stylelint-SCSS 7.2.0. The [owner-approved upstream baseline](https://github.com/RocketsAreNostalgic/.github/issues/65#issuecomment-6077430975)
-accepts upstream SCSS selector-check limitations and omits additional RAN
-custom-property value validators. Source selection, product-specific exceptions,
-build targets and existing quality/generated-asset gates remain repository-owned.
-This adoption does not authorize package publication or release/manual acceptance.
-
-Package-JSON linting calls npm-package-json-lint 6.4.0 with the same WordPress
-5.50.0 configuration and default ignores previously supplied by WordPress Scripts.
-No build command used that package here; direct use removes its unrelated build
-and lint dependency graph without changing the package-JSON validation baseline.
-
-Development tooling uses Node 24.21.0 (supported range `>=24.21.0 <25`).
-The Composer lock pins Admin Shell `24d05d834ab73302dab29aa2671b8e1f7285af40`;
-its generated CSS and provenance are synchronized from that immutable source.
-The PHP resource is unchanged. UI/manual/release holds remain in force.
+The EmailOctopus and Jetpack logos are adapted from those companies' official WordPress plugins and belong to them.

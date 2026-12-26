@@ -1,6 +1,6 @@
 # RAN Forms artwork studies — 19 July 2026
 
-These are original RocketAreNostalgic visual studies for **RAN EmailOctopus for
+These are original Rockets Are Nostalgic visual studies for **RAN EmailOctopus for
 Jetpack Forms**. They are drafts only: do not upload them to WordPress.org or
 replace the approved assets in `../../` until a direction has been selected and
 reviewed.
