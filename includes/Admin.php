@@ -139,12 +139,16 @@ final class Admin {
 		$ran_admin_shell   = array(
 			'name'             => __( 'RAN EmailOctopus for Jetpack Forms', 'ran-emailoctopus-jetpack-forms' ),
 			'home_url'         => $overview_url,
-			'color_scheme'     => 'inverse',
 			'strapline'        => __( 'Rockets Are Nostalgic', 'ran-emailoctopus-jetpack-forms' ),
 			'logo'             => array(
 				'url'    => RAN_EMAILOCTOPUS_JETPACK_FORMS_PLUGIN_URL . 'assets/ran-emailoctopus-mark.svg',
-				'width'  => 32,
-				'height' => 32,
+				'width'  => 40,
+				'height' => 40,
+			),
+			'background'       => array(
+				'url'    => RAN_EMAILOCTOPUS_JETPACK_FORMS_PLUGIN_URL . 'assets/ran-emailoctopus-header.svg',
+				'width'  => 1200,
+				'height' => 84,
 			),
 			'navigation_label' => __( 'RAN EmailOctopus', 'ran-emailoctopus-jetpack-forms' ),
 			'navigation'       => array(
@@ -226,17 +230,13 @@ final class Admin {
 		<div class="ran-emailoctopus-overview">
 			<section class="ran-emailoctopus-overview__panel" aria-labelledby="ran-emailoctopus-overview-title">
 				<header class="ran-emailoctopus-overview__header">
-					<div class="ran-emailoctopus-overview__brands" aria-hidden="true">
-						<span class="ran-emailoctopus-overview__emailoctopus-brand">
-							<img class="ran-emailoctopus-overview__emailoctopus-logo" src="<?php echo esc_url( RAN_EMAILOCTOPUS_JETPACK_FORMS_PLUGIN_URL . 'assets/emailoctopus-logo.svg' ); ?>" width="42" height="54" alt="" />
-							<span class="ran-emailoctopus-overview__emailoctopus-name"><?php esc_html_e( 'EmailOctopus', 'ran-emailoctopus-jetpack-forms' ); ?></span>
-						</span>
-						<span class="ran-emailoctopus-overview__jetpack-brand">
-							<span class="ran-emailoctopus-overview__plus">+</span>
-							<img class="ran-emailoctopus-overview__jetpack-logo" src="<?php echo esc_url( RAN_EMAILOCTOPUS_JETPACK_FORMS_PLUGIN_URL . 'assets/jetpack-logo.svg' ); ?>" width="140" height="38" alt="" />
-						</span>
+					<div class="ran-emailoctopus-overview__mark" aria-hidden="true">
+						<img src="<?php echo esc_url( RAN_EMAILOCTOPUS_JETPACK_FORMS_PLUGIN_URL . 'assets/ran-emailoctopus-mark.svg' ); ?>" width="32" height="32" alt="" />
 					</div>
-					<h2 id="ran-emailoctopus-overview-title"><?php esc_html_e( 'EmailOctopus subscriptions for Jetpack Forms', 'ran-emailoctopus-jetpack-forms' ); ?></h2>
+					<div class="ran-emailoctopus-overview__heading">
+						<p class="ran-emailoctopus-overview__integration"><?php esc_html_e( 'EmailOctopus + Jetpack Forms', 'ran-emailoctopus-jetpack-forms' ); ?></p>
+						<h2 id="ran-emailoctopus-overview-title"><?php esc_html_e( 'EmailOctopus subscriptions for Jetpack Forms', 'ran-emailoctopus-jetpack-forms' ); ?></h2>
+					</div>
 				</header>
 				<p><?php esc_html_e( 'RAN EmailOctopus for Jetpack Forms connects selected saved Jetpack forms to an EmailOctopus list while leaving Jetpack responsible for the form, notifications and feedback storage.', 'ran-emailoctopus-jetpack-forms' ); ?></p>
 				<p><?php esc_html_e( 'Each integration profile owns its assigned forms, destination, field mappings, success page and visitor messages. Unassigned forms continue through Jetpack without EmailOctopus subscription behavior.', 'ran-emailoctopus-jetpack-forms' ); ?></p>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 84" width="1200" height="84" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="eo-motif-fade" x1="920" x2="985" y1="0" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#000"/>
+      <stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <mask id="eo-motif-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1200" height="84">
+      <rect width="1200" height="84" fill="url(#eo-motif-fade)"/>
+    </mask>
+    <symbol id="eo-box" viewBox="3.5 3.5 17 17">
+      <path fill-rule="evenodd" d="M3.5 3.5H20.5V20.5H3.5ZM6.16 12.11L8.39 9.88L10.83 12.32L19.33 3.50L20.50 3.50L20.50 6.79L10.94 16.89Z"/>
+    </symbol>
+  </defs>
+  <g fill="#3b2322" mask="url(#eo-motif-mask)">
+    <use href="#eo-box" x="978" y="15" width="11" height="11"/>
+    <rect x="998" y="18.5" width="72" height="4"/>
+    <rect x="1146" y="18.5" width="32" height="4"/>
+    <rect x="940" y="31" width="244" height="1"/>
+    <rect x="978.75" y="37.75" width="9.5" height="9.5" fill="none" stroke="#3b2322" stroke-width="1.5"/>
+    <rect x="998" y="40.5" width="50" height="4"/>
+    <rect x="1164" y="41.75" width="14" height="1.5"/>
+    <rect x="940" y="53" width="244" height="1"/>
+    <use href="#eo-box" x="978" y="59" width="11" height="11"/>
+    <rect x="998" y="62.5" width="84" height="4"/>
+    <rect x="1146" y="62.5" width="32" height="4"/>
+  </g>
+</svg>

@@ -10,7 +10,7 @@ X-Release-Please-End: x-release-please-end
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
-Let people join your EmailOctopus list from the Jetpack forms you already have. Only those who tick the box are added.
+Add a mailing list signup to your Jetpack forms. People tick a box to join your EmailOctopus list.
 
 == Description ==
 
@@ -125,13 +125,11 @@ Jetpack handles the form itself under its own terms. See the [Jetpack Privacy Ce
 
 This plugin is made by [Rockets Are Nostalgic](https://rocketsarenostalgic.com/). It isn't affiliated with EmailOctopus, Automattic or Jetpack. We also make [other WordPress plugins](https://wordpress.org/plugins/author/rocketsarenostalgic/).
 
-The EmailOctopus and Jetpack logos are adapted from those companies' official WordPress plugins and belong to them.
-
 == Screenshots ==
 
 1. A newsletter signup form, with a box to tick.
-2. Two forms, each sending signups to its own place in EmailOctopus.
-3. The settings for one of them, matching the form's fields to EmailOctopus.
+2. Two forms, each sending signups to its own EmailOctopus list.
+3. The settings for one of them, matching the form's fields to the list's.
 
 == Changelog ==
 
@@ -145,7 +143,7 @@ The EmailOctopus and Jetpack logos are adapted from those companies' official Wo
 * If the label of a field you chose contains &, < or >, check that the field is still chosen in the settings after you update. If it isn't, that form won't add anyone to your list until you choose it again.
 * The list of profiles shows the names of your forms and lists, and an EmailOctopus list without a name appears as "Untitled".
 * Deleting the plugin now removes its settings, and its notes about who signed up, on every site if you use a network.
-* The settings page has a new header.
+* The plugin has a new logo, and its settings page has a new header and colors.
 * Tested with WordPress 7.2.
 
 See the [full history on GitHub](https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms/blob/main/CHANGELOG.md).
