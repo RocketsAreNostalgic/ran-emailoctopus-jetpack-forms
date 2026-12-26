@@ -1,6 +1,6 @@
 {
 	"name": "ran-emailoctopus-jetpack-forms",
-	"version": "2.3.4",
+	"version": "2.4.0",
 	"private": true,
 	"description": "Connects opted-in Jetpack Forms submissions to EmailOctopus.",
 	"author": "Rockets Are Nostalgic",
