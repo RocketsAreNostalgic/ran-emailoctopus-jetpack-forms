@@ -12,16 +12,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Reads forms and lists from the EmailOctopus account. It never adds or changes anyone on a list.
+ * Talks to EmailOctopus API v2, using the key saved by the official EmailOctopus plugin.
  */
 final class EmailOctopusApi {
 	/**
 	 * EmailOctopus API base URL.
 	 */
-	const API_BASE = 'https://emailoctopus.com/api/1.6';
+	const API_BASE = 'https://api.emailoctopus.com';
 
 	/**
-	 * Option holding the last known name of each form and list, keyed by ID.
+	 * Most pages of lists to read. Each page holds up to 100 lists.
+	 */
+	const MAX_LIST_PAGES = 10;
+
+	/**
+	 * Option holding the last known name of each list, keyed by ID.
 	 */
 	const NAMES_OPTION = 'ran_emailoctopus_jetpack_forms_emailoctopus_names';
 
@@ -37,79 +42,42 @@ final class EmailOctopusApi {
 	}
 
 	/**
-	 * Get the account's forms, each with the list it adds people to.
+	 * Get the account's lists.
 	 *
-	 * EmailOctopus can leave out a list's name, so that name may take an extra request.
-	 *
-	 * @return list<array{id:string,name:string,type:string,list_id:string,list_name:string}>|\WP_Error Forms, or why they couldn't be read.
+	 * @return list<array{id:string,name:string}>|\WP_Error Lists, or why they couldn't be read.
 	 */
-	public static function get_forms(): array|\WP_Error {
-		$api_key = self::get_api_key();
+	public static function get_lists(): array|\WP_Error {
+		$lists = array();
+		$path  = '/lists';
 
-		if ( '' === $api_key ) {
-			return new \WP_Error( 'ran_emailoctopus_jetpack_forms_emailoctopus_missing_api_key', __( 'EmailOctopus API key is missing.', 'ran-emailoctopus-jetpack-forms' ) );
-		}
+		for ( $page = 0; $page < self::MAX_LIST_PAGES; $page++ ) {
+			$body = self::get( $path );
 
-		$forms = self::api_get( '/forms', array( 'api_key' => $api_key ) );
-
-		if ( is_wp_error( $forms ) ) {
-			return $forms;
-		}
-
-		$normalized = array();
-
-		foreach ( $forms as $form ) {
-			if ( ! is_array( $form ) ) {
-				continue;
+			if ( is_wp_error( $body ) ) {
+				return $body;
 			}
 
-			$list_id   = sanitize_text_field( (string) ( $form['list_id'] ?? '' ) );
-			$list_name = sanitize_text_field( (string) ( $form['list_name'] ?? '' ) );
+			foreach ( is_array( $body['data'] ?? null ) ? $body['data'] : array() as $list ) {
+				$id = is_array( $list ) ? sanitize_text_field( (string) ( $list['id'] ?? '' ) ) : '';
 
-			if ( '' === $list_name && '' !== $list_id ) {
-				$list = self::get_list( $list_id );
-
-				if ( is_array( $list ) ) {
-					$list_name = sanitize_text_field( (string) ( $list['name'] ?? '' ) );
+				if ( '' !== $id ) {
+					$lists[] = array(
+						'id'   => $id,
+						'name' => sanitize_text_field( (string) ( $list['name'] ?? '' ) ),
+					);
 				}
 			}
 
-			$normalized[] = array(
-				'id'        => sanitize_text_field( (string) ( $form['id'] ?? '' ) ),
-				'name'      => sanitize_text_field( (string) ( $form['name'] ?? '' ) ),
-				'type'      => sanitize_text_field( (string) ( $form['type'] ?? '' ) ),
-				'list_id'   => $list_id,
-				'list_name' => $list_name,
-			);
+			$cursor = $body['paging']['next']['starting_after'] ?? null;
+
+			if ( ! is_string( $cursor ) || '' === $cursor ) {
+				break;
+			}
+
+			$path = '/lists?starting_after=' . rawurlencode( $cursor );
 		}
 
-		return array_values(
-			array_filter(
-				$normalized,
-				static function ( $form ) {
-					return '' !== $form['id'];
-				}
-			)
-		);
-	}
-
-	/**
-	 * Get one EmailOctopus form.
-	 *
-	 * @param string $form_id EmailOctopus form ID.
-	 * @return array<mixed>|\WP_Error Form as EmailOctopus describes it, or why it couldn't be read.
-	 */
-	public static function get_form( $form_id ): array|\WP_Error {
-		$form_id = sanitize_text_field( $form_id );
-
-		if ( '' === $form_id ) {
-			return new \WP_Error( 'ran_emailoctopus_jetpack_forms_emailoctopus_missing_form_id', __( 'EmailOctopus form ID is missing.', 'ran-emailoctopus-jetpack-forms' ) );
-		}
-
-		return self::api_get(
-			sprintf( '/forms/%s', rawurlencode( $form_id ) ),
-			array( 'api_key' => self::get_api_key() )
-		);
+		return $lists;
 	}
 
 	/**
@@ -125,74 +93,137 @@ final class EmailOctopusApi {
 			return new \WP_Error( 'ran_emailoctopus_jetpack_forms_emailoctopus_missing_list_id', __( 'EmailOctopus list ID is missing.', 'ran-emailoctopus-jetpack-forms' ) );
 		}
 
-		return self::api_get(
-			sprintf( '/lists/%s', rawurlencode( $list_id ) ),
-			array( 'api_key' => self::get_api_key() )
-		);
+		return self::get( '/lists/' . rawurlencode( $list_id ) );
 	}
 
 	/**
-	 * Read from the EmailOctopus API, reusing a successful answer for one minute.
+	 * Add someone to a list.
 	 *
-	 * @param string              $path API path, starting with a slash.
-	 * @param array<string,mixed> $query Query arguments, including `api_key`.
-	 * @return array<mixed>|\WP_Error Decoded resource or collection, or why the request failed.
+	 * @param string              $list_id EmailOctopus list ID.
+	 * @param array<string,mixed> $contact Contact in the format EmailOctopus expects.
+	 * @return array<mixed>|\WP_Error Contact as EmailOctopus saved it, or why it wasn't added. The
+	 *                                error's data holds the HTTP `status`, which is 409 for someone already on the list.
 	 */
-	private static function api_get( string $path, array $query ): array|\WP_Error {
-		if ( empty( $query['api_key'] ) ) {
-			return new \WP_Error( 'ran_emailoctopus_jetpack_forms_emailoctopus_missing_api_key', __( 'EmailOctopus API key is missing.', 'ran-emailoctopus-jetpack-forms' ) );
-		}
+	public static function create_contact( string $list_id, array $contact ): array|\WP_Error {
+		return self::request( 'POST', '/lists/' . rawurlencode( $list_id ) . '/contacts', $contact );
+	}
 
-		$url       = add_query_arg( $query, self::API_BASE . $path );
-		$cache_key = 'ran_emailoctopus_jetpack_forms_emailoctopus_' . md5( $url );
+	/**
+	 * Read from EmailOctopus, reusing a successful answer for one minute.
+	 *
+	 * @param string $path API path, starting with a slash.
+	 * @return array<mixed>|\WP_Error Decoded response, or why the request failed.
+	 */
+	private static function get( string $path ): array|\WP_Error {
+		$cache_key = 'ran_emailoctopus_jetpack_forms_emailoctopus_' . md5( self::get_api_key() . self::API_BASE . $path );
 		$cached    = get_transient( $cache_key );
 
 		if ( is_array( $cached ) ) {
-			return self::normalize_api_response( $cached );
+			return $cached;
 		}
 
-		$response = wp_remote_get(
-			$url,
-			array(
-				'headers' => array(
-					'Accept' => 'application/json',
-				),
-				'timeout' => 10,
-			)
+		$body = self::request( 'GET', $path );
+
+		if ( ! is_wp_error( $body ) ) {
+			set_transient( $cache_key, $body, MINUTE_IN_SECONDS );
+			self::remember_names( $body );
+		}
+
+		return $body;
+	}
+
+	/**
+	 * Send one request to EmailOctopus.
+	 *
+	 * Redirects aren't followed, so the API key is never passed to another address.
+	 *
+	 * @param string                   $method HTTP method.
+	 * @param string                   $path API path, starting with a slash.
+	 * @param array<string,mixed>|null $body Data to send as JSON, if any.
+	 * @return array<mixed>|\WP_Error Decoded response, or why the request failed. If EmailOctopus answered, the error's data holds the HTTP `status`.
+	 */
+	private static function request( string $method, string $path, ?array $body = null ): array|\WP_Error {
+		$api_key = self::get_api_key();
+
+		if ( '' === $api_key ) {
+			return new \WP_Error( 'ran_emailoctopus_jetpack_forms_emailoctopus_missing_api_key', __( 'EmailOctopus API key is missing.', 'ran-emailoctopus-jetpack-forms' ) );
+		}
+
+		$arguments = array(
+			'method'      => $method,
+			'headers'     => array(
+				'Accept'        => 'application/json',
+				'Authorization' => 'Bearer ' . $api_key,
+			),
+			'timeout'     => 10,
+			'redirection' => 0,
 		);
+
+		if ( null !== $body ) {
+			$arguments['headers']['Content-Type'] = 'application/json';
+			$arguments['body']                    = (string) wp_json_encode( $body );
+		}
+
+		$response = wp_remote_request( self::API_BASE . $path, $arguments );
 
 		if ( is_wp_error( $response ) ) {
 			return $response;
 		}
 
-		if ( 200 !== wp_remote_retrieve_response_code( $response ) ) {
-			return new \WP_Error( 'ran_emailoctopus_jetpack_forms_emailoctopus_bad_status', __( 'EmailOctopus API returned an unexpected status.', 'ran-emailoctopus-jetpack-forms' ) );
+		$status = (int) wp_remote_retrieve_response_code( $response );
+		$data   = json_decode( wp_remote_retrieve_body( $response ), true );
+
+		if ( 200 > $status || 299 < $status ) {
+			return self::describe_error( $status, is_array( $data ) ? $data : array() );
 		}
 
-		$body = json_decode( wp_remote_retrieve_body( $response ), true );
-
-		if ( ! is_array( $body ) ) {
-			return new \WP_Error( 'ran_emailoctopus_jetpack_forms_emailoctopus_bad_json', __( 'EmailOctopus API returned invalid JSON.', 'ran-emailoctopus-jetpack-forms' ) );
+		if ( ! is_array( $data ) ) {
+			return new \WP_Error( 'ran_emailoctopus_jetpack_forms_emailoctopus_bad_json', __( 'EmailOctopus API returned invalid JSON.', 'ran-emailoctopus-jetpack-forms' ), array( 'status' => $status ) );
 		}
-
-		if ( isset( $body['error'] ) ) {
-			return new \WP_Error( 'ran_emailoctopus_jetpack_forms_emailoctopus_api_error', sanitize_text_field( (string) $body['error'] ) );
-		}
-
-		$data = self::normalize_api_response( $body );
-
-		if ( is_wp_error( $data ) ) {
-			return $data;
-		}
-
-		set_transient( $cache_key, $data, MINUTE_IN_SECONDS );
-		self::remember_names( $data );
 
 		return $data;
 	}
 
 	/**
-	 * Get the form and list names seen in earlier responses, without a request.
+	 * Turn a refusal from EmailOctopus into an error an administrator can act on.
+	 *
+	 * @param int          $status HTTP status.
+	 * @param array<mixed> $problem Decoded problem details, or an empty array.
+	 * @return \WP_Error Error with the HTTP `status` in its data.
+	 */
+	private static function describe_error( int $status, array $problem ): \WP_Error {
+		$data = array( 'status' => $status );
+
+		if ( 401 === $status ) {
+			return new \WP_Error( 'ran_emailoctopus_jetpack_forms_emailoctopus_invalid_api_key', __( 'EmailOctopus did not accept the API key. If EmailOctopus labels your key "legacy", create a new one there, then save it in the EmailOctopus plugin.', 'ran-emailoctopus-jetpack-forms' ), $data );
+		}
+
+		if ( 404 === $status ) {
+			return new \WP_Error( 'ran_emailoctopus_jetpack_forms_emailoctopus_not_found', __( 'EmailOctopus could not find this list. It may have been deleted, or belong to another account.', 'ran-emailoctopus-jetpack-forms' ), $data );
+		}
+
+		if ( 429 === $status ) {
+			return new \WP_Error( 'ran_emailoctopus_jetpack_forms_emailoctopus_rate_limited', __( 'EmailOctopus is receiving too many requests from this account. Try again in a minute.', 'ran-emailoctopus-jetpack-forms' ), $data );
+		}
+
+		$error   = is_array( $problem['errors'][0] ?? null ) ? $problem['errors'][0] : array();
+		$details = array_filter(
+			array( $problem['detail'] ?? '', $error['pointer'] ?? '', $error['detail'] ?? '' ),
+			static fn( $detail ) => is_string( $detail ) && '' !== $detail
+		);
+
+		return new \WP_Error(
+			'ran_emailoctopus_jetpack_forms_emailoctopus_bad_status',
+			array() !== $details
+				? sanitize_text_field( implode( ' ', $details ) )
+				/* translators: %d: HTTP status code, such as 500. */
+				: sprintf( __( 'EmailOctopus API returned an unexpected status (%d).', 'ran-emailoctopus-jetpack-forms' ), $status ),
+			$data
+		);
+	}
+
+	/**
+	 * Get the list names seen in earlier responses, without a request.
 	 *
 	 * @return array<int|string,string> Names keyed by EmailOctopus ID.
 	 */
@@ -205,13 +236,13 @@ final class EmailOctopusApi {
 	/**
 	 * Save the names in a fresh response, so screens that make no requests can show them.
 	 *
-	 * @param array<mixed> $data One form or list, or a collection of them.
+	 * @param array<mixed> $body One list, or a page of them.
 	 * @return void
 	 */
-	private static function remember_names( array $data ): void {
+	private static function remember_names( array $body ): void {
 		$names = self::get_known_names();
 
-		foreach ( isset( $data['id'] ) ? array( $data ) : $data as $item ) {
+		foreach ( is_array( $body['data'] ?? null ) ? $body['data'] : array( $body ) as $item ) {
 			if ( ! is_array( $item ) || ! is_scalar( $item['id'] ?? null ) || ! is_scalar( $item['name'] ?? null ) ) {
 				continue;
 			}
@@ -220,24 +251,5 @@ final class EmailOctopusApi {
 		}
 
 		update_option( self::NAMES_OPTION, array_diff( $names, array( '' ) ), false );
-	}
-
-	/**
-	 * Unwrap an EmailOctopus response, and turn an error inside it into a WP_Error.
-	 *
-	 * Collection responses are wrapped in a `data` key, while single-resource
-	 * responses are returned as the resource object.
-	 *
-	 * @param array<mixed> $body Decoded response body.
-	 * @return array<mixed>|\WP_Error Resource or collection, or the error EmailOctopus reported.
-	 */
-	private static function normalize_api_response( array $body ): array|\WP_Error {
-		$data = isset( $body['data'] ) && is_array( $body['data'] ) ? $body['data'] : $body;
-
-		if ( isset( $data['error'] ) ) {
-			return new \WP_Error( 'ran_emailoctopus_jetpack_forms_emailoctopus_api_error', sanitize_text_field( (string) $data['error'] ) );
-		}
-
-		return $data;
 	}
 }

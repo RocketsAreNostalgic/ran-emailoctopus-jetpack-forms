@@ -605,14 +605,14 @@ final class Settings {
 	 * Clean a destination, clearing it unless it has both a known type and an ID.
 	 *
 	 * @param mixed $destination Submitted or stored value.
-	 * @return array{type:string,id:string} Destination of type `form` or `list`, or two empty strings.
+	 * @return array{type:string,id:string} Destination of type `list`, or two empty strings.
 	 */
 	private static function sanitize_destination( mixed $destination ): array {
 		$destination = is_array( $destination ) ? $destination : array();
 		$type        = sanitize_key( (string) ( $destination['type'] ?? '' ) );
 		$id          = sanitize_text_field( (string) ( $destination['id'] ?? '' ) );
 
-		if ( ! in_array( $type, array( 'form', 'list' ), true ) || '' === $id ) {
+		if ( 'list' !== $type || '' === $id ) {
 			return array(
 				'type' => '',
 				'id'   => '',

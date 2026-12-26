@@ -179,37 +179,13 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Health_Check_Test extends WP_UnitTe
 				self::PROFILE_B => $this->profile( 'Bravo', array( $form_b ), $page_id, 'list-bravo-health' ),
 			)
 		);
-		update_option( 'emailoctopus_api_key', 'test-key' );
 
-		$urls   = array();
-		$filter = static function ( $preempt, $args, $url ) use ( &$urls ) {
-			$urls[] = $url;
-			return array(
-				'headers'  => array(),
-				'body'     => wp_json_encode(
-					array(
-						'data' => array(
-							'id'     => 'list-alpha-health',
-							'fields' => array(),
-						),
-					)
-				),
-				'response' => array(
-					'code'    => 200,
-					'message' => 'OK',
-				),
-				'cookies'  => array(),
-				'filename' => null,
-			);
-		};
-		add_filter( 'pre_http_request', $filter, 10, 3 );
+		$api    = ( new RAN_EmailOctopus_Jetpack_Forms_Api_Double() )->with_list( 'list-alpha-health' )->with_list( 'list-bravo-health' );
 		$result = HealthCheck::run( self::PROFILE_A );
-		remove_filter( 'pre_http_request', $filter, 10 );
+		$api->stop();
 
 		$this->assertSame( 'healthy', $result['overall'] );
-		$this->assertCount( 1, $urls );
-		$this->assertStringContainsString( 'list-alpha-health', $urls[0] );
-		$this->assertStringNotContainsString( 'list-bravo-health', $urls[0] );
+		$this->assertSame( array( '/lists/list-alpha-health' ), array_column( $api->requests, 'path' ) );
 		$this->assertTrue( HealthCheck::is_current_result( $result, self::PROFILE_A ) );
 
 		$store = get_option( Settings::OPTION_NAME );

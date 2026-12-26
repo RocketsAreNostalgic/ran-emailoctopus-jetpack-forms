@@ -359,6 +359,63 @@ final class EmailOctopusFieldMapper {
 	}
 
 	/**
+	 * Convert values to the types the list's fields expect, leaving out any that don't fit.
+	 *
+	 * EmailOctopus refuses the whole signup if one value has the wrong type, so a bad value
+	 * is dropped to keep the person.
+	 *
+	 * @param array<string,string> $values Values keyed by EmailOctopus tag.
+	 * @param array<mixed>         $emailoctopus_list List as returned by EmailOctopus.
+	 * @return array<string,string|int|float|list<string>> Values EmailOctopus can accept.
+	 */
+	public static function match_list_fields( array $values, array $emailoctopus_list ): array {
+		$matched = array();
+
+		foreach ( is_array( $emailoctopus_list['fields'] ?? null ) ? $emailoctopus_list['fields'] : array() as $field ) {
+			$tag = is_array( $field ) && is_string( $field['tag'] ?? null ) ? $field['tag'] : '';
+
+			if ( ! isset( $values[ $tag ] ) ) {
+				continue;
+			}
+
+			$converted = self::convert_value( $values[ $tag ], $field );
+
+			if ( null !== $converted ) {
+				$matched[ $tag ] = $converted;
+			}
+		}
+
+		return $matched;
+	}
+
+	/**
+	 * Convert one value to the type its field expects.
+	 *
+	 * @param string       $value Value to send.
+	 * @param array<mixed> $field Field as described by EmailOctopus.
+	 * @return string|int|float|list<string>|null Converted value, or null if it doesn't fit.
+	 */
+	private static function convert_value( string $value, array $field ): string|int|float|array|null {
+		switch ( $field['type'] ?? '' ) {
+			case 'number':
+				return is_numeric( $value ) && is_finite( (float) $value ) ? $value + 0 : null;
+
+			case 'date':
+				$is_date = 1 === preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/D', $value, $date ) && checkdate( (int) $date[2], (int) $date[3], (int) $date[1] );
+				return $is_date ? $value : null;
+
+			case 'choice_single':
+				return in_array( $value, (array) ( $field['choices'] ?? array() ), true ) ? $value : null;
+
+			case 'choice_multiple':
+				return in_array( $value, (array) ( $field['choices'] ?? array() ), true ) ? array( $value ) : null;
+
+			default:
+				return $value;
+		}
+	}
+
+	/**
 	 * Get the address the visitor submitted in the chosen email field.
 	 *
 	 * No other field is ever tried, so an address given for another reason isn't signed up.

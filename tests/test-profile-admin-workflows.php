@@ -340,69 +340,33 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		$form_id  = $this->create_saved_form( 'Newsletter signup' );
 		$gone_id  = $this->create_saved_form( 'Old signup' );
 		$trash_id = $this->create_saved_form( 'Trashed signup' );
-		$id       = $this->create_profile( 'Form profile', array( $form_id, $gone_id, $trash_id ), 'form', 'form-one' );
-		$this->create_profile( 'List profile', array(), 'list', 'list-one' );
+		$id       = $this->create_profile( 'List profile', array( $form_id, $gone_id, $trash_id ), 'list', 'list-one' );
 		wp_delete_post( $gone_id, true );
 		wp_trash_post( $trash_id );
 
 		$markup = $this->render_view( array() );
 		$this->assertStringContainsString( 'Newsletter signup (#' . $form_id . '), Unavailable form (#' . $gone_id . '), Unavailable form (#' . $trash_id . ')</td>', $markup );
-		$this->assertStringContainsString( '<td>Form: form-one</td>', $markup );
 		$this->assertStringContainsString( '<td>List: list-one</td>', $markup );
 
-		update_option( 'emailoctopus_api_key', 'test-api-key' );
-		$names     = array(
-			'form' => 'Website signup',
-			'list' => 'Weekly <b>news</b>',
-		);
-		$http_mock = static function ( $preempt, $args, $url ) use ( &$names ) {
-			unset( $preempt, $args );
-			$form = array(
-				'id'      => 'form-one',
-				'name'    => $names['form'],
-				'list_id' => 'list-one',
-			);
-			$list = array(
-				'id'     => 'list-one',
-				'name'   => $names['list'],
-				'fields' => array(),
-			);
-			$body = false !== strpos( $url, '/lists/' ) ? $list : ( false !== strpos( $url, '/forms/' ) ? $form : array( 'data' => array( $form ) ) );
-
-			return array(
-				'headers'  => array(),
-				'body'     => wp_json_encode( $body ),
-				'response' => array(
-					'code'    => 200,
-					'message' => 'OK',
-				),
-				'cookies'  => array(),
-			);
-		};
-		add_filter( 'pre_http_request', $http_mock, 10, 3 );
+		$api = ( new RAN_EmailOctopus_Jetpack_Forms_Api_Double() )->with_list( 'list-one', 'Weekly <b>news</b>' );
 		$this->render_view(
 			array(
 				'view'       => 'edit',
 				'profile_id' => $id,
 			)
 		);
-		remove_filter( 'pre_http_request', $http_mock, 10 );
+		$this->assertStringContainsString( '<td>List: Weekly news</td>', $this->render_view( array() ) );
 
-		$markup = $this->render_view( array() );
-		$this->assertStringContainsString( '<td>Form: Website signup</td>', $markup );
-		$this->assertStringContainsString( '<td>List: Weekly news</td>', $markup );
-
-		$names['form'] = '';
-		$names['list'] = 'Monthly news';
-		add_filter( 'pre_http_request', $http_mock, 10, 3 );
+		$api->with_list( 'list-one', 'Monthly news' );
 		$this->clear_response_cache();
-		EmailOctopusApi::get_form( 'form-one' );
 		EmailOctopusApi::get_list( 'list-one' );
-		remove_filter( 'pre_http_request', $http_mock, 10 );
+		$this->assertStringContainsString( '<td>List: Monthly news</td>', $this->render_view( array() ) );
 
-		$markup = $this->render_view( array() );
-		$this->assertStringContainsString( '<td>Form: form-one</td>', $markup );
-		$this->assertStringContainsString( '<td>List: Monthly news</td>', $markup );
+		$api->with_list( 'list-one', '' );
+		$this->clear_response_cache();
+		EmailOctopusApi::get_list( 'list-one' );
+		$this->assertStringContainsString( '<td>List: list-one</td>', $this->render_view( array() ) );
+		$api->stop();
 	}
 
 	/**
@@ -669,7 +633,7 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 	 */
 	public function test_delete_confirmation_renders_profile_summary() {
 		$form_id = $this->create_saved_form();
-		$id      = $this->create_profile( 'Delete me', array( $form_id ), 'form', 'form-to-delete' );
+		$id      = $this->create_profile( 'Delete me', array( $form_id ), 'list', 'list-to-delete' );
 		$_GET    = array(
 			'page'       => Admin::PAGE_SLUG,
 			'tab'        => 'settings',
@@ -683,7 +647,7 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		$this->assertStringContainsString( 'Delete integration profile', $markup );
 		$this->assertStringContainsString( 'Delete me', $markup );
 		$this->assertStringContainsString( 'Saved form (#' . $form_id . ')', $markup );
-		$this->assertStringContainsString( 'Form: form-to-delete', $markup );
+		$this->assertStringContainsString( 'List: list-to-delete', $markup );
 		$this->assertStringContainsString( 'ran_emailoctopus_jetpack_forms_delete_profile', $markup );
 	}
 
@@ -792,51 +756,23 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 	}
 
 	/**
-	 * A form or list without a name in EmailOctopus is still labelled.
+	 * A list without a name in EmailOctopus is still labelled, and needs no EmailOctopus form.
 	 *
 	 * @return void
 	 */
 	public function test_unnamed_destinations_are_labelled_untitled() {
-		$id = $this->create_profile( 'Unnamed destination', array( $this->create_saved_form() ) );
-		update_option( 'emailoctopus_api_key', 'test-api-key' );
-		$http_mock = static function ( $preempt, $args, $url ) {
-			unset( $preempt, $args );
-			$body = false !== strpos( $url, '/lists/' )
-				? array( 'name' => '' )
-				: array(
-					'data' => array(
-						array(
-							'id'      => 'form-one',
-							'name'    => '',
-							'list_id' => 'list-one',
-						),
-					),
-				);
-
-			return array(
-				'headers'  => array(),
-				'body'     => wp_json_encode( $body ),
-				'response' => array(
-					'code'    => 200,
-					'message' => 'OK',
-				),
-				'cookies'  => array(),
-			);
-		};
-		add_filter( 'pre_http_request', $http_mock, 10, 3 );
-		$_GET = array(
-			'page'       => Admin::PAGE_SLUG,
-			'tab'        => 'settings',
-			'view'       => 'edit',
-			'profile_id' => $id,
+		$id     = $this->create_profile( 'Unnamed destination', array( $this->create_saved_form() ) );
+		$api    = ( new RAN_EmailOctopus_Jetpack_Forms_Api_Double() )->with_list( 'list-one', '' )->with_list( 'list-two', 'News' );
+		$markup = $this->render_view(
+			array(
+				'view'       => 'edit',
+				'profile_id' => $id,
+			)
 		);
-		ob_start();
-		Admin::render_page();
-		$markup = ob_get_clean();
-		remove_filter( 'pre_http_request', $http_mock, 10 );
+		$api->stop();
 
-		$this->assertStringContainsString( 'Form: Untitled (form-one)', $markup );
 		$this->assertStringContainsString( 'List: Untitled (list-one)', $markup );
+		$this->assertStringContainsString( 'List: News (list-two)', $markup );
 	}
 
 	/**
@@ -846,7 +782,7 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 	 */
 	public function test_remote_failure_preserves_stored_destination_and_mapping_markup() {
 		$form_id = $this->create_saved_form();
-		$id      = $this->create_profile( 'Remote failure', array( $form_id ), 'form', 'stored-form' );
+		$id      = $this->create_profile( 'Remote failure', array( $form_id ), 'list', 'stored-list' );
 		Settings::update_profile_stage_two(
 			$id,
 			1,
@@ -873,7 +809,7 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		Admin::render_page();
 		$markup = ob_get_clean();
 
-		$this->assertMatchesRegularExpression( '/<option[^>]*value="form:stored-form"[^>]*selected|<option[^>]*selected[^>]*value="form:stored-form"/', $markup );
+		$this->assertMatchesRegularExpression( '/<option[^>]*value="list:stored-list"[^>]*selected|<option[^>]*selected[^>]*value="list:stored-list"/', $markup );
 		$this->assertStringContainsString( 'profile[field_map][FirstName][source]', $markup );
 		$this->assertMatchesRegularExpression( '/<option[^>]*value="name"[^>]*selected|<option[^>]*selected[^>]*value="name"/', $markup );
 	}
@@ -959,9 +895,7 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 	 * @return void
 	 */
 	private function clear_response_cache() {
-		foreach ( array( '/forms/form-one', '/lists/list-one' ) as $path ) {
-			delete_transient( 'ran_emailoctopus_jetpack_forms_emailoctopus_' . md5( add_query_arg( array( 'api_key' => 'test-api-key' ), EmailOctopusApi::API_BASE . $path ) ) );
-		}
+		delete_transient( 'ran_emailoctopus_jetpack_forms_emailoctopus_' . md5( RAN_EmailOctopus_Jetpack_Forms_Api_Double::API_KEY . EmailOctopusApi::API_BASE . '/lists/list-one' ) );
 	}
 
 	/**

@@ -268,7 +268,7 @@ final class IntegrationResolver {
 
 		$configuration = $profile->get_configuration();
 
-		if ( '' === trim( (string) ( $configuration['emailoctopus_form_id'] ?? '' ) ) && '' === trim( (string) ( $configuration['emailoctopus_list_id'] ?? '' ) ) ) {
+		if ( '' === trim( (string) ( $configuration['emailoctopus_list_id'] ?? '' ) ) ) {
 			return false;
 		}
 
@@ -278,23 +278,21 @@ final class IntegrationResolver {
 	}
 
 	/**
-	 * Work out the settings to act on, by running the plugin's six filters on the saved profile.
+	 * Work out the settings to act on, by running the plugin's five filters on the saved profile.
 	 *
 	 * @param string              $profile_id Immutable profile UUID, passed to each filter.
 	 * @param array<string,mixed> $stored Profile as saved.
-	 * @return array{destination:array{type:string,id:string},success_page_id:int,success_url:string,emailoctopus_form_id:string,emailoctopus_list_id:string,emailoctopus_email_source:string,emailoctopus_field_map:array<mixed>,newsletter_source:string,emailoctopus_pending_message:string,emailoctopus_subscribed_message:string,emailoctopus_existing_message:string,emailoctopus_failure_message:string} Effective settings.
+	 * @return array{destination:array{type:string,id:string},success_page_id:int,success_url:string,emailoctopus_list_id:string,emailoctopus_email_source:string,emailoctopus_field_map:array<mixed>,newsletter_source:string,emailoctopus_pending_message:string,emailoctopus_subscribed_message:string,emailoctopus_existing_message:string,emailoctopus_failure_message:string} Effective settings.
 	 */
 	private static function get_effective_configuration( string $profile_id, array $stored ): array {
 		$destination = is_array( $stored['destination'] ?? null ) ? $stored['destination'] : array();
 		$type        = (string) ( $destination['type'] ?? '' );
 		$id          = (string) ( $destination['id'] ?? '' );
-		$form_id     = 'form' === $type ? $id : '';
 		$list_id     = 'list' === $type ? $id : '';
 		$page_id     = absint( $stored['success_page_id'] ?? 0 );
 		$success_url = 0 < $page_id ? get_permalink( $page_id ) : false;
 		$messages    = is_array( $stored['messages'] ?? null ) ? $stored['messages'] : array();
 
-		$form_id = (string) apply_filters( 'ran_emailoctopus_jetpack_forms_emailoctopus_form_id', $form_id, $profile_id );
 		$list_id = (string) apply_filters( 'ran_emailoctopus_jetpack_forms_emailoctopus_list_id', $list_id, $profile_id );
 
 		return array(
@@ -304,7 +302,6 @@ final class IntegrationResolver {
 			),
 			'success_page_id'                 => $page_id,
 			'success_url'                     => (string) apply_filters( 'ran_emailoctopus_jetpack_forms_contact_success_url', $success_url ? $success_url : '', $profile_id ),
-			'emailoctopus_form_id'            => $form_id,
 			'emailoctopus_list_id'            => $list_id,
 			'emailoctopus_email_source'       => (string) apply_filters( 'ran_emailoctopus_jetpack_forms_emailoctopus_email_source', (string) ( $stored['email_source'] ?? '' ), $profile_id ),
 			'emailoctopus_field_map'          => (array) apply_filters( 'ran_emailoctopus_jetpack_forms_emailoctopus_field_map', (array) ( $stored['field_map'] ?? array() ), $profile_id ),

@@ -61,7 +61,7 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Store_Test extends WP_UnitTestCase 
 	 */
 	public function test_initialization_never_overwrites_an_existing_store_row() {
 		$this->use_uuid_sequence( array( '7022a039-63b8-4c85-8c77-6b92909cb12e' ) );
-		$profile_id = Settings::create_profile( $this->stage_one( 'Existing', array( 41 ), 'form', 'remote-form' ) );
+		$profile_id = Settings::create_profile( $this->stage_one( 'Existing', array( 41 ), 'list', 'remote-list' ) );
 		$before     = get_option( Settings::OPTION_NAME );
 
 		wp_cache_set( Settings::OPTION_NAME, false, 'options' );
@@ -160,7 +160,7 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Store_Test extends WP_UnitTestCase 
 				'9be00ca3-b553-4d1b-914f-b95f0f5253ea',
 			)
 		);
-		$first_id  = Settings::create_profile( $this->stage_one( 'First', array( 101 ), 'form', 'first-form' ) );
+		$first_id  = Settings::create_profile( $this->stage_one( 'First', array( 101 ), 'list', 'first-list' ) );
 		$second_id = Settings::create_profile( $this->stage_one( 'Second', array( 202 ), 'list', 'second-list' ) );
 
 		$this->assertSame( 2, Settings::update_profile_stage_two( $first_id, 1, $this->stage_two( 501, 'first_email' ) ) );
@@ -184,8 +184,8 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Store_Test extends WP_UnitTestCase 
 	 */
 	public function test_stale_or_malformed_revision_rejects_without_mutation() {
 		$this->use_uuid_sequence( array( '876d097b-1715-4d1e-a10b-326da26e57b8' ) );
-		$profile_id = Settings::create_profile( $this->stage_one( 'Original', array( 91 ), 'form', 'form-a' ) );
-		$this->assertSame( 2, Settings::update_profile_stage_one( $profile_id, 1, $this->stage_one( 'Newer', array( 91 ), 'form', 'form-a' ) ) );
+		$profile_id = Settings::create_profile( $this->stage_one( 'Original', array( 91 ), 'list', 'list-a' ) );
+		$this->assertSame( 2, Settings::update_profile_stage_one( $profile_id, 1, $this->stage_one( 'Newer', array( 91 ), 'list', 'list-a' ) ) );
 		$before = Settings::get_store();
 
 		$stale = Settings::update_profile_stage_one( $profile_id, 1, $this->stage_one( 'Stale', array( 92 ), 'list', 'wrong' ) );
@@ -211,7 +211,7 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Store_Test extends WP_UnitTestCase 
 				'23e11de5-1566-4ff2-81eb-2113aa3a57e2',
 			)
 		);
-		$first_id = Settings::create_profile( $this->stage_one( 'Owner', array( 6243 ), 'form', 'form-a' ) );
+		$first_id = Settings::create_profile( $this->stage_one( 'Owner', array( 6243 ), 'list', 'list-a' ) );
 		$before   = Settings::get_store();
 		$result   = Settings::create_profile( $this->stage_one( 'Conflict', array( 6243 ), 'list', 'list-b' ) );
 
@@ -233,7 +233,7 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Store_Test extends WP_UnitTestCase 
 				'0c70d1fe-79d2-46f2-8712-90529cf48d7a',
 			)
 		);
-		$first_id  = Settings::create_profile( $this->stage_one( 'First', array( 100 ), 'form', 'form-a' ) );
+		$first_id  = Settings::create_profile( $this->stage_one( 'First', array( 100 ), 'list', 'list-a' ) );
 		$second_id = Settings::create_profile( $this->stage_one( 'Second', array( 200 ), 'list', 'list-b' ) );
 		$store     = Settings::get_store();
 
@@ -255,7 +255,7 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Store_Test extends WP_UnitTestCase 
 		$existing = 'b0d9bd1c-5153-453e-9a6c-e6dc64e9c3ef';
 		$new      = '00ba90cc-05d9-49cf-880b-8d38cf270337';
 		$this->use_uuid_sequence( array( $existing ) );
-		$this->assertSame( $existing, Settings::create_profile( $this->stage_one( 'Existing', array( 1 ), 'form', 'a' ) ) );
+		$this->assertSame( $existing, Settings::create_profile( $this->stage_one( 'Existing', array( 1 ), 'list', 'a' ) ) );
 		$this->use_uuid_sequence( array( $existing, $existing, $new ) );
 
 		$this->assertSame( $new, Settings::create_profile( $this->stage_one( 'New', array( 2 ), 'list', 'b' ) ) );

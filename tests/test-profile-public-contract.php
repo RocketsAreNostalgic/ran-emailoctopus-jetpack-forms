@@ -23,7 +23,6 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Public_Contract_Test extends WP_Uni
 	 * @var array<int,string>
 	 */
 	private $filters = array(
-		'ran_emailoctopus_jetpack_forms_emailoctopus_form_id',
 		'ran_emailoctopus_jetpack_forms_emailoctopus_list_id',
 		'ran_emailoctopus_jetpack_forms_contact_success_url',
 		'ran_emailoctopus_jetpack_forms_emailoctopus_email_source',
@@ -46,7 +45,7 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Public_Contract_Test extends WP_Uni
 	 *
 	 * @return void
 	 */
-	public function test_six_configuration_filters_receive_profile_id() {
+	public function test_five_configuration_filters_receive_profile_id() {
 		$success_id = self::factory()->post->create(
 			array(
 				'post_type'   => 'page',
@@ -80,11 +79,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Public_Contract_Test extends WP_Uni
 	}
 
 	/**
-	 * Source declares exactly the six canonical filters and no legacy aliases.
+	 * Source declares exactly the five canonical filters and no legacy aliases.
 	 *
 	 * @return void
 	 */
-	public function test_source_contains_exactly_six_canonical_filters_without_legacy_aliases() {
+	public function test_source_contains_exactly_five_canonical_filters_without_legacy_aliases() {
 		$includes_directory = dirname( __DIR__ ) . '/includes';
 		$source             = '';
 
@@ -113,8 +112,8 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Public_Contract_Test extends WP_Uni
 		$profile['revision']        = 1;
 		$profile['label']           = 'Filter profile';
 		$profile['destination']     = array(
-			'type' => 'form',
-			'id'   => 'provider-form',
+			'type' => 'list',
+			'id'   => 'provider-list',
 		);
 		$profile['email_source']    = 'email';
 		$profile['consent_source']  = 'consent';
