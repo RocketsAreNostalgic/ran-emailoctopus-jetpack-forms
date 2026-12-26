@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.4.0](https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms/compare/v2.3.4...v2.4.0) (2026-12-26)
+
+
+### Features
+
+* **admin:** adopt the current RAN admin header ([#71](https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms/issues/71)) ([b4eb576](https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms/commit/b4eb576f241a4eb077cbfe2a8f5bd4bdaaa44433))
+* **api:** use version 2 of the EmailOctopus API ([#82](https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms/issues/82)) ([6f83cb4](https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms/commit/6f83cb4053f64a04ebbe5d352e093cc4bebedf86))
+* give the plugin its new logo and colors ([#84](https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms/issues/84)) ([d19f65c](https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms/commit/d19f65cd95bf67fcd7d13f236fde4d9d108a1297))
+
+
+### Bug Fixes
+
+* **admin:** label unnamed EmailOctopus forms and lists ([#65](https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms/issues/65)) ([1cec719](https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms/commit/1cec7196b9bb8f4d952f60373d50c748fe7ae8fe))
+* **admin:** show names in the integration profile list ([#70](https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms/issues/70)) ([906aa8b](https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms/commit/906aa8b6bf1a2dfacabb05b7c02a0f5a87e498fb))
+* **admin:** show only the plugin's own text in error notices ([#69](https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms/issues/69)) ([d8268a8](https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms/commit/d8268a888c01564181ea26e92ccdb19a3772cfd4))
+* **subscriptions:** stop ignoring ticked newsletter boxes ([#74](https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms/issues/74)) ([78bbe59](https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms/commit/78bbe59312bff449faf350d2e9b17e526063969a))
+* **uninstall:** remove saved profiles when the plugin is deleted ([#59](https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms/issues/59)) ([40d3048](https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms/commit/40d304858d646092d37ea466b66d2e4438beddc8))
+
 ## [2.3.4](https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms/compare/v2.3.3...v2.3.4) (2026-10-09)
 
 
