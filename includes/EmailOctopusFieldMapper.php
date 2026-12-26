@@ -392,8 +392,8 @@ final class EmailOctopusFieldMapper {
 	/**
 	 * Convert a field's values to the type EmailOctopus expects.
 	 *
-	 * @param list<string> $values Submitted values, with at least one.
-	 * @param array<mixed> $field Field as described by EmailOctopus.
+	 * @param array<int,string> $values Submitted values, with at least one.
+	 * @param array<mixed>      $field Field as described by EmailOctopus.
 	 * @return string|int|list<string>|null Converted value, or null if it doesn't fit.
 	 */
 	private static function convert_values( array $values, array $field ): string|int|array|null {
