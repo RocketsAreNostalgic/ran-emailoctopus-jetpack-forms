@@ -67,7 +67,7 @@ class RAN_EmailOctopus_Jetpack_Forms_Uninstall_Test extends WP_UnitTestCase {
 		$this->assertIsString( ( new OptionMutex( Settings::LOCK_OPTION_NAME ) )->acquire() );
 		update_post_meta( $post_id, '_ran_emailoctopus_subscription_status', 'failed' );
 		update_post_meta( $post_id, '_ran_emailoctopus_subscription_error', array( 'code' => 'example' ) );
-		update_option( EmailOctopusApi::NAMES_OPTION, array( 'form-one' => 'Website signup' ) );
+		update_option( EmailOctopusApi::NAMES_OPTION, array( 'list-one' => 'Weekly news' ) );
 		update_option( 'emailoctopus_api_key', 'example-key' );
 
 		return $post_id;

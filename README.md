@@ -15,8 +15,8 @@ Jetpack still runs the form, sends your notifications and saves the responses. I
 - WordPress 6.8 or newer.
 - PHP 8.0 or newer.
 - Jetpack, with its forms turned on.
-- An EmailOctopus account. Each list you want to use needs at least one EmailOctopus form, even if you never put that form on your site, because that's how the plugin finds your lists.
-- The official EmailOctopus plugin, with your API key in it. This plugin uses the same key.
+- An EmailOctopus account with at least one list. You don't need to make a form in EmailOctopus.
+- The official EmailOctopus plugin, with your API key in it. This plugin uses the same key. If EmailOctopus labels your key "legacy", as it does for keys made before October 2024, create a new one. The new key works with both plugins.
 
 ## Install
 
@@ -60,14 +60,13 @@ Developers can change what a profile uses. Each filter receives the saved value,
 
 | Filter                                                     | Value                                                                                                             |
 | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `ran_emailoctopus_jetpack_forms_emailoctopus_form_id`      | ID of the EmailOctopus form.                                                                                      |
 | `ran_emailoctopus_jetpack_forms_emailoctopus_list_id`      | ID of the EmailOctopus list.                                                                                      |
 | `ran_emailoctopus_jetpack_forms_emailoctopus_email_source` | Key of the form's email field.                                                                                    |
 | `ran_emailoctopus_jetpack_forms_newsletter_source`         | Key of the checkbox or consent field.                                                                             |
 | `ran_emailoctopus_jetpack_forms_emailoctopus_field_map`    | Array of matched fields, keyed by EmailOctopus tag. Each has a `source` (the form field's key) and a `transform`. |
 | `ran_emailoctopus_jetpack_forms_contact_success_url`       | Address of the success page.                                                                                      |
 
-A field's key is its label in lowercase, with anything other than a to z and 0 to 9 replaced by underscores. "First name" becomes `first_name`. Give a profile a form ID or a list ID, not both. If you change the success page's address, the shortcode still only works on the page chosen in the settings.
+A field's key is its label in lowercase, with anything other than a to z and 0 to 9 replaced by underscores. "First name" becomes `first_name`. If you change the success page's address, the shortcode still only works on the page chosen in the settings.
 
 ## Limits worth knowing first
 
@@ -75,6 +74,7 @@ A field's key is its label in lowercase, with anything other than a to z and 0 t
 - **One profile for each form:** don't connect the same form to EmailOctopus through another plugin either, because both would act on the same signup.
 - **Only a checkbox or Jetpack's consent field counts as a yes:** you can't use a dropdown or a set of choices. The consent field can count sending the form as saying yes, so only choose that for a form that does nothing but sign people up, and says so.
 - **Field labels:** each field you use needs its own label, with at least one letter from a to z, or a number, in it. A label written entirely in another alphabet, such as "Новости", can't be chosen in the settings. Forms that share a profile need the same labels, on the same kinds of field.
+- **Fields with a set format:** a value that doesn't fit the field in EmailOctopus is left out, and the person is still added. A number field needs a whole number, and a choice has to match one of the choices in your list exactly. A date field needs a date like 2026-12-31, so set the date field on your Jetpack form to that format.
 - **People already on your list:** they aren't added again, and their details in EmailOctopus don't change. Someone who has unsubscribed may still count as being on the list.
 - **Page caching:** if a visitor sees a saved copy of the page that's more than about 12 hours old, their signup may be skipped. Leave pages with these forms out of your cache, or clear it more often than that.
 - **On multisite:** each site has its own profiles and its own EmailOctopus key. To activate the plugin for the whole network, activate Jetpack for the network first.
@@ -82,8 +82,8 @@ A field's key is its label in lowercase, with anything other than a to z and 0 t
 
 ## What's sent to EmailOctopus
 
-- **When someone ticks the box and sends the form,** your site sends their email address, any other fields you've matched, and your API key. If they don't tick it, nothing is sent.
-- **When you add a profile, open its settings or run a health check,** your site sends your API key and asks for the names and fields of your forms and lists. It doesn't send anything about your visitors.
+- **When someone ticks the box and sends the form,** your site asks EmailOctopus for your list's settings, then sends their email address, any other fields you've matched, and your API key. If they don't tick it, nothing is sent.
+- **When you add a profile, open its settings or run a health check,** your site sends your API key and asks for the names and fields of your lists. It doesn't send anything about your visitors.
 
 You're responsible for your own EmailOctopus and Jetpack accounts, and for telling your visitors about these services. See EmailOctopus's [privacy policy](https://emailoctopus.com/legal/privacy) and the [Jetpack Privacy Center](https://jetpack.com/support/privacy/).
 

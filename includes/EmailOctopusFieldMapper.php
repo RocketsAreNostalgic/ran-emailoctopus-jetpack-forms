@@ -327,7 +327,7 @@ final class EmailOctopusFieldMapper {
 	 *
 	 * @param array<int|string,mixed> $all_values Submitted Jetpack values.
 	 * @param array<int|string,mixed> $field_map Profile's field mapping, keyed by EmailOctopus tag.
-	 * @return array<int|string,string> Values keyed by EmailOctopus tag.
+	 * @return array<int|string,list<string>> Values keyed by EmailOctopus tag. Only a field with several choices has more than one.
 	 */
 	public static function build_fields_payload( $all_values, $field_map ): array {
 		$field_map = is_array( $field_map ) ? $field_map : array();
@@ -340,22 +340,88 @@ final class EmailOctopusFieldMapper {
 				continue;
 			}
 
-			$value = self::get_submitted_value( $all_values, $source );
+			$transform = (string) ( $mapping['transform'] ?? 'as_is' );
+			$values    = array();
 
-			if ( '' === $value ) {
-				continue;
+			foreach ( (array) self::get_submitted_value_raw( $all_values, $source ) as $value ) {
+				// Uploads and image choices hold more than text, which EmailOctopus can't use.
+				$value = is_scalar( $value ) ? self::transform_value( sanitize_text_field( (string) $value ), $transform ) : '';
+
+				if ( '' !== $value ) {
+					$values[] = $value;
+				}
 			}
 
-			$value = self::transform_value( $value, (string) ( $mapping['transform'] ?? 'as_is' ) );
-
-			if ( '' === $value ) {
-				continue;
+			if ( array() !== $values ) {
+				$payload[ $tag ] = $values;
 			}
-
-			$payload[ $tag ] = $value;
 		}
 
 		return $payload;
+	}
+
+	/**
+	 * Convert values to the types the list's fields expect, leaving out any that don't fit.
+	 *
+	 * EmailOctopus refuses the whole signup if one value has the wrong type, so a bad value
+	 * is dropped to keep the person.
+	 *
+	 * @param array<int|string,list<string>> $values Submitted values keyed by EmailOctopus tag.
+	 * @param array<mixed>                   $emailoctopus_list List as returned by EmailOctopus.
+	 * @return array<string,string|int|list<string>> Values EmailOctopus can accept.
+	 */
+	public static function match_list_fields( array $values, array $emailoctopus_list ): array {
+		$matched = array();
+
+		foreach ( is_array( $emailoctopus_list['fields'] ?? null ) ? $emailoctopus_list['fields'] : array() as $field ) {
+			$tag = is_array( $field ) && is_string( $field['tag'] ?? null ) ? $field['tag'] : '';
+
+			if ( ! isset( $values[ $tag ] ) ) {
+				continue;
+			}
+
+			$converted = self::convert_values( $values[ $tag ], $field );
+
+			if ( null !== $converted ) {
+				$matched[ $tag ] = $converted;
+			}
+		}
+
+		return $matched;
+	}
+
+	/**
+	 * Convert a field's values to the type EmailOctopus expects.
+	 *
+	 * @param array<int,string> $values Submitted values, with at least one.
+	 * @param array<mixed>      $field Field as described by EmailOctopus.
+	 * @return string|int|list<string>|null Converted value, or null if it doesn't fit.
+	 */
+	private static function convert_values( array $values, array $field ): string|int|array|null {
+		$value = $values[0];
+
+		switch ( $field['type'] ?? '' ) {
+			case 'number':
+				return 1 === preg_match( '/^[+-]?\d{1,18}$/D', $value ) ? (int) $value : null;
+
+			case 'date':
+				$is_date = 1 === preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/D', $value, $date ) && checkdate( (int) $date[2], (int) $date[3], (int) $date[1] );
+				return $is_date ? $value : null;
+
+			case 'choice_single':
+			case 'choice_multiple':
+				// Jetpack encodes some characters in the answer, such as < and >.
+				$choices = array_values( array_intersect( (array) ( $field['choices'] ?? array() ), array_map( array( self::class, 'decode_label' ), $values ) ) );
+
+				if ( array() === $choices ) {
+					return null;
+				}
+
+				return 'choice_single' === $field['type'] ? $choices[0] : $choices;
+
+			default:
+				return implode( ', ', $values );
+		}
 	}
 
 	/**

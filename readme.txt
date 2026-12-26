@@ -30,7 +30,7 @@ You choose which forms take signups. Your school visits form can add people to a
 
 For each one, you can:
 
-* send signups to an EmailOctopus list, or to the list behind one of your EmailOctopus forms.
+* send signups to any of your EmailOctopus lists.
 * match the form's fields to the ones in your list, and split a full name into first and last.
 * choose the page people see after they press Send.
 * write your own messages for people who have joined, need to confirm by email, or were already on the list.
@@ -53,7 +53,7 @@ This plugin is for when the form is a Jetpack one, because you're also asking fo
 
 You need Jetpack with its forms turned on, an EmailOctopus account, and the official EmailOctopus plugin with your API key in it.
 
-Each list you want to use needs at least one form in EmailOctopus, even if you never put that form on your site, because that's how the plugin finds your lists. When this was written, EmailOctopus's free plan allowed one form, so using several lists may mean paying for a plan.
+If EmailOctopus labels your API key "legacy", as it does for keys made before October 2024, create a new one there and save it in the EmailOctopus plugin. The new key works with both plugins. You don't need to make a form in EmailOctopus.
 
 Your form also has to be listed in **Jetpack → Forms**. Jetpack now puts new forms there for you, but an older form that was built into a page may need making again.
 
@@ -116,8 +116,8 @@ Your forms go back to being ordinary Jetpack forms. The plugin removes its setti
 
 This plugin sends newsletter signups to EmailOctopus.
 
-* **When someone ticks the box and sends the form,** your site sends EmailOctopus their email address, any other fields you've matched, and your API key. If they don't tick it, nothing is sent.
-* **When you add a profile, open its settings or run a health check,** your site sends EmailOctopus your API key and asks for the names and fields of your forms and lists. It doesn't send anything about your visitors.
+* **When someone ticks the box and sends the form,** your site asks EmailOctopus for your list's settings, then sends their email address, any other fields you've matched, and your API key. If they don't tick it, nothing is sent.
+* **When you add a profile, open its settings or run a health check,** your site sends EmailOctopus your API key and asks for the names and fields of your lists. It doesn't send anything about your visitors.
 
 You may need to mention this in your privacy policy. See EmailOctopus's [terms](https://emailoctopus.com/legal/terms) and [privacy policy](https://emailoctopus.com/legal/privacy).
 
@@ -136,10 +136,14 @@ The EmailOctopus and Jetpack logos are adapted from those companies' official Wo
 == Changelog ==
 
 = 2.4.0 =
+* The plugin now uses version 2 of EmailOctopus's API. If EmailOctopus labels your API key "legacy", create a new one there and save it in the EmailOctopus plugin. Until you do, nobody new is added to your list.
+* You can choose any list in your account, without making an EmailOctopus form for it first. If a profile uses an EmailOctopus form, choose a list for it before you update, or your profiles won't load.
+* If a value doesn't fit its EmailOctopus field, such as a word in a number field, it's left out and the person is still added.
+* If someone ticks several choices in a field you've matched, all of them are sent, not only the first.
 * A ticked signup box now works on sites that aren't in English. Before, people who ticked it there may not have been added.
 * Fields are no longer missed because their label has a comma or other punctuation in it.
 * If the label of a field you chose contains &, < or >, check that the field is still chosen in the settings after you update. If it isn't, that form won't add anyone to your list until you choose it again.
-* The list of profiles shows the names of your forms and lists, and an EmailOctopus form or list without a name appears as "Untitled".
+* The list of profiles shows the names of your forms and lists, and an EmailOctopus list without a name appears as "Untitled".
 * Deleting the plugin now removes its settings, and its notes about who signed up, on every site if you use a network.
 * The settings page has a new header.
 * Tested with WordPress 7.2.
@@ -149,4 +153,4 @@ See the [full history on GitHub](https://github.com/RocketsAreNostalgic/ran-emai
 == Upgrade Notice ==
 
 = 2.4.0 =
-If the label of a field you chose contains &, < or >, check that the field is still chosen in the settings after you update. If it isn't, that form won't add anyone to your list.
+Before you update: replace an EmailOctopus API key labeled as legacy, and choose a list for any profile that uses an EmailOctopus form, or your profiles won't load. Afterwards, check that your field choices are still set.

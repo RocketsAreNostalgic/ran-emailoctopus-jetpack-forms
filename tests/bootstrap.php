@@ -35,3 +35,5 @@ tests_add_filter(
 );
 
 require $ran_emailoctopus_jetpack_forms_tests_dir . '/includes/bootstrap.php';
+
+require_once __DIR__ . '/class-emailoctopus-api-double.php';

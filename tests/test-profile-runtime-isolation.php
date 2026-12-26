@@ -328,25 +328,29 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Runtime_Isolation_Test extends WP_U
 				self::PROFILE_B => $profile_b,
 			)
 		);
-		update_option( 'emailoctopus_api_key', 'test-api-key' );
-		$requests  = array();
-		$http_mock = static function ( $preempt, $args, $url ) use ( &$requests ) {
-			$requests[] = array(
-				'url'  => $url,
-				'body' => json_decode( (string) ( $args['body'] ?? '' ), true ),
-			);
-
-			return array(
-				'headers'  => array(),
-				'body'     => wp_json_encode( array( 'status' => 'PENDING' ) ),
-				'response' => array(
-					'code'    => 200,
-					'message' => 'OK',
+		$api = new RAN_EmailOctopus_Jetpack_Forms_Api_Double();
+		$api->with_list(
+			'list-alpha',
+			'List',
+			true,
+			array(
+				array(
+					'tag'  => 'AlphaName',
+					'type' => 'text',
 				),
-				'cookies'  => array(),
-			);
-		};
-		add_filter( 'pre_http_request', $http_mock, 10, 3 );
+			)
+		);
+		$api->with_list(
+			'list-bravo',
+			'List',
+			true,
+			array(
+				array(
+					'tag'  => 'BravoName',
+					'type' => 'text',
+				),
+			)
+		);
 
 		$feedback_a = $this->submit(
 			self::PROFILE_A,
@@ -367,13 +371,14 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Runtime_Isolation_Test extends WP_U
 			)
 		);
 
-		remove_filter( 'pre_http_request', $http_mock, 10 );
+		$api->stop();
 
+		$requests = $api->contacts();
 		$this->assertCount( 2, $requests );
-		$this->assertStringContainsString( '/lists/list-alpha/contacts', $requests[0]['url'] );
+		$this->assertStringContainsString( '/lists/list-alpha/contacts', $requests[0]['path'] );
 		$this->assertSame( 'alpha@example.com', $requests[0]['body']['email_address'] );
 		$this->assertSame( array( 'AlphaName' => 'Alice Alpha' ), $requests[0]['body']['fields'] );
-		$this->assertStringContainsString( '/lists/list-bravo/contacts', $requests[1]['url'] );
+		$this->assertStringContainsString( '/lists/list-bravo/contacts', $requests[1]['path'] );
 		$this->assertSame( 'bravo@example.com', $requests[1]['body']['email_address'] );
 		$this->assertSame( array( 'BravoName' => 'Bob Bravo' ), $requests[1]['body']['fields'] );
 
@@ -402,22 +407,29 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Runtime_Isolation_Test extends WP_U
 				self::PROFILE_B => $profile_b,
 			)
 		);
-		update_option( 'emailoctopus_api_key', 'test-api-key' );
-		$request_count = 0;
-		$http_mock     = static function () use ( &$request_count ) {
-			++$request_count;
-
-			return array(
-				'headers'  => array(),
-				'body'     => wp_json_encode( array( 'status' => 'SUBSCRIBED' ) ),
-				'response' => array(
-					'code'    => 200,
-					'message' => 'OK',
+		$api = new RAN_EmailOctopus_Jetpack_Forms_Api_Double();
+		$api->with_list(
+			'list-broken',
+			'List',
+			false,
+			array(
+				array(
+					'tag'  => 'Name',
+					'type' => 'text',
 				),
-				'cookies'  => array(),
-			);
-		};
-		add_filter( 'pre_http_request', $http_mock, 10, 3 );
+			)
+		);
+		$api->with_list(
+			'list-valid',
+			'List',
+			false,
+			array(
+				array(
+					'tag'  => 'Name',
+					'type' => 'text',
+				),
+			)
+		);
 
 		$broken_feedback = $this->submit(
 			self::PROFILE_A,
@@ -438,9 +450,9 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Runtime_Isolation_Test extends WP_U
 			)
 		);
 
-		remove_filter( 'pre_http_request', $http_mock, 10 );
+		$api->stop();
 
-		$this->assertSame( 1, $request_count );
+		$this->assertCount( 1, $api->contacts() );
 		$this->assertSame( '', get_post_meta( $broken_feedback, '_ran_emailoctopus_subscription_status', true ) );
 		$this->assertSame( 'subscribed', get_post_meta( $valid_feedback, '_ran_emailoctopus_subscription_status', true ) );
 	}
@@ -457,22 +469,18 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Runtime_Isolation_Test extends WP_U
 		$profile     = $this->profile( 'Shared', array( $broken_form, $valid_form ), $success, 'list-shared', 'email', 'consent', 'name', 'Name' );
 
 		$this->store_profiles( array( self::PROFILE_A => $profile ) );
-		update_option( 'emailoctopus_api_key', 'test-api-key' );
-		$request_count = 0;
-		$http_mock     = static function () use ( &$request_count ) {
-			++$request_count;
-
-			return array(
-				'headers'  => array(),
-				'body'     => wp_json_encode( array( 'status' => 'SUBSCRIBED' ) ),
-				'response' => array(
-					'code'    => 200,
-					'message' => 'OK',
+		$api = new RAN_EmailOctopus_Jetpack_Forms_Api_Double();
+		$api->with_list(
+			'list-shared',
+			'List',
+			false,
+			array(
+				array(
+					'tag'  => 'Name',
+					'type' => 'text',
 				),
-				'cookies'  => array(),
-			);
-		};
-		add_filter( 'pre_http_request', $http_mock, 10, 3 );
+			)
+		);
 
 		$broken_feedback = $this->submit(
 			self::PROFILE_A,
@@ -493,9 +501,9 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Runtime_Isolation_Test extends WP_U
 			)
 		);
 
-		remove_filter( 'pre_http_request', $http_mock, 10 );
+		$api->stop();
 
-		$this->assertSame( 1, $request_count );
+		$this->assertCount( 1, $api->contacts() );
 		$this->assertSame( '', get_post_meta( $broken_feedback, '_ran_emailoctopus_subscription_status', true ) );
 		$this->assertSame( 'subscribed', get_post_meta( $valid_feedback, '_ran_emailoctopus_subscription_status', true ) );
 	}
@@ -511,23 +519,18 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Runtime_Isolation_Test extends WP_U
 		$profile = $this->profile( 'Alpha', array( $form_id ), $success, 'list-alpha' );
 
 		$this->store_profiles( array( self::PROFILE_A => $profile ) );
-		update_option( 'emailoctopus_api_key', 'test-api-key' );
-		$request_body = array();
-		$http_mock    = static function ( $preempt, $args ) use ( &$request_body ) {
-			unset( $preempt );
-			$request_body = json_decode( (string) ( $args['body'] ?? '' ), true );
-
-			return array(
-				'headers'  => array(),
-				'body'     => wp_json_encode( array( 'status' => 'PENDING' ) ),
-				'response' => array(
-					'code'    => 200,
-					'message' => 'OK',
+		$api = new RAN_EmailOctopus_Jetpack_Forms_Api_Double();
+		$api->with_list(
+			'list-alpha',
+			'List',
+			true,
+			array(
+				array(
+					'tag'  => 'Name',
+					'type' => 'text',
 				),
-				'cookies'  => array(),
-			);
-		};
-		add_filter( 'pre_http_request', $http_mock, 10, 2 );
+			)
+		);
 		$this->submit(
 			self::PROFILE_A,
 			$form_id,
@@ -537,9 +540,45 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Runtime_Isolation_Test extends WP_U
 				'3_Name'    => '',
 			)
 		);
-		remove_filter( 'pre_http_request', $http_mock, 10 );
+		$api->stop();
 
-		$this->assertArrayNotHasKey( 'fields', $request_body );
+		$this->assertCount( 1, $api->contacts() );
+		$this->assertArrayNotHasKey( 'fields', $api->contacts()[0]['body'] );
+	}
+
+	/**
+	 * When EmailOctopus refuses a field, the response records both the signup and the reason.
+	 *
+	 * @return void
+	 */
+	public function test_refused_field_is_recorded_with_the_signup() {
+		$form_id = $this->create_saved_form();
+		$profile = $this->profile( 'Alpha', array( $form_id ), $this->create_success_page(), 'list-alpha' );
+		$this->store_profiles( array( self::PROFILE_A => $profile ) );
+		$fields = array(
+			array(
+				'tag'  => array_key_first( $profile['field_map'] ),
+				'type' => 'text',
+			),
+		);
+		$api    = ( new RAN_EmailOctopus_Jetpack_Forms_Api_Double() )->with_list( 'list-alpha', 'List', false, $fields );
+		$refuse = static fn( $response, $args ) => str_contains( (string) ( $args['body'] ?? '' ), '"fields"' ) ? RAN_EmailOctopus_Jetpack_Forms_Api_Double::problem( 422, 'Unprocessable content.', '/fields/Name' ) : $response;
+		add_filter( 'pre_http_request', $refuse, 20, 2 );
+
+		$feedback = $this->submit(
+			self::PROFILE_A,
+			$form_id,
+			array(
+				'1_Email'   => 'reader@example.com',
+				'2_Consent' => 'Yes',
+				'3_Name'    => 'Ada',
+			)
+		);
+
+		remove_filter( 'pre_http_request', $refuse, 20 );
+		$api->stop();
+		$this->assertSame( 'subscribed', get_post_meta( $feedback, '_ran_emailoctopus_subscription_status', true ) );
+		$this->assertStringContainsString( '/fields/Name', get_post_meta( $feedback, '_ran_emailoctopus_subscription_error', true )['message'] );
 	}
 
 	/**

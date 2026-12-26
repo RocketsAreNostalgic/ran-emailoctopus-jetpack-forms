@@ -5,6 +5,7 @@
  * @package RAN_EmailOctopus_Jetpack_Forms
  */
 
+use RAN\EmailOctopusJetpackForms\EmailOctopusApi;
 use RAN\EmailOctopusJetpackForms\EmailOctopusFieldMapper;
 use RAN\EmailOctopusJetpackForms\EmailOctopusSubscriber;
 use RAN\EmailOctopusJetpackForms\IntegrationResolver;
@@ -62,10 +63,10 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Field_Mapping_Test extends WP_UnitT
 
 		$this->assertSame(
 			array(
-				'AsIs'      => 'Ada Augusta Lovelace',
-				'First'     => 'Ada',
-				'Remaining' => 'Augusta Lovelace',
-				'Lower'     => 'ada augusta lovelace',
+				'AsIs'      => array( 'Ada Augusta Lovelace' ),
+				'First'     => array( 'Ada' ),
+				'Remaining' => array( 'Augusta Lovelace' ),
+				'Lower'     => array( 'ada augusta lovelace' ),
 			),
 			$payload
 		);
@@ -161,6 +162,31 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Field_Mapping_Test extends WP_UnitT
 	}
 
 	/**
+	 * Only the text in a field with structured data is used.
+	 *
+	 * @return void
+	 */
+	public function test_structured_values_are_ignored() {
+		$this->assertSame(
+			array( 'File' => array( 'g12-upload' ) ),
+			EmailOctopusFieldMapper::build_fields_payload(
+				array(
+					'1_File' => array(
+						'field_id' => 'g12-upload',
+						'files'    => array( array( 'name' => 'a.pdf' ) ),
+					),
+				),
+				array(
+					'File' => array(
+						'source'    => 'file',
+						'transform' => 'as_is',
+					),
+				)
+			)
+		);
+	}
+
+	/**
 	 * A one-word value is intentionally omitted by remaining_words.
 	 *
 	 * @return void
@@ -181,78 +207,437 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Field_Mapping_Test extends WP_UnitT
 	}
 
 	/**
-	 * A form destination resolves to its list before the contact request.
+	 * Values take the type of the list's field, and one that doesn't fit is left out.
 	 *
 	 * @return void
 	 */
-	public function test_form_destination_resolves_to_list_via_provider() {
-		$this->store_profile( 'form', 'provider-form' );
-		update_option( 'emailoctopus_api_key', 'test-api-key' );
-		$requests  = array();
-		$http_mock = static function ( $preempt, $args, $url ) use ( &$requests ) {
-			unset( $preempt );
-			$requests[] = array(
-				'method' => isset( $args['body'] ) ? 'POST' : 'GET',
-				'url'    => $url,
-			);
+	public function test_values_are_converted_to_the_types_of_the_list_fields() {
+		$list = array(
+			'fields' => array(
+				array(
+					'tag'  => 'Town',
+					'type' => 'text',
+				),
+				array(
+					'tag'  => 'Pets',
+					'type' => 'number',
+				),
+				array(
+					'tag'  => 'BadNumber',
+					'type' => 'number',
+				),
+				array(
+					'tag'  => 'Decimal',
+					'type' => 'number',
+				),
+				array(
+					'tag'  => 'Birthday',
+					'type' => 'date',
+				),
+				array(
+					'tag'  => 'BadDate',
+					'type' => 'date',
+				),
+				array(
+					'tag'  => 'LocalDate',
+					'type' => 'date',
+				),
+				array(
+					'tag'     => 'Size',
+					'type'    => 'choice_single',
+					'choices' => array( 'Small', 'Large' ),
+				),
+				array(
+					'tag'     => 'BadSize',
+					'type'    => 'choice_single',
+					'choices' => array( 'Small', 'Large' ),
+				),
+				array(
+					'tag'     => 'Topics',
+					'type'    => 'choice_multiple',
+					'choices' => array( 'Music', 'Film', '> 18' ),
+				),
+				array(
+					'tag'  => 'Notes',
+					'type' => 'text',
+				),
+			),
+		);
 
-			if ( false !== strpos( $url, '/forms/provider-form' ) ) {
-				return self::http_response( 200, array( 'list_id' => 'resolved-list' ) );
-			}
-
-			return self::http_response( 200, array( 'status' => 'SUBSCRIBED' ) );
-		};
-		add_filter( 'pre_http_request', $http_mock, 10, 3 );
-
-		$result = ( new EmailOctopusSubscriber( IntegrationResolver::get_profile( self::PROFILE_ID ) ) )->subscribe( 'ada@example.com' );
-
-		remove_filter( 'pre_http_request', $http_mock, 10 );
-		$this->assertSame( array( 'outcome' => 'subscribed' ), $result );
-		$this->assertCount( 2, $requests );
-		$this->assertSame( 'GET', $requests[0]['method'] );
-		$this->assertStringContainsString( '/forms/provider-form', $requests[0]['url'] );
-		$this->assertSame( 'POST', $requests[1]['method'] );
-		$this->assertStringContainsString( '/lists/resolved-list/contacts', $requests[1]['url'] );
+		$this->assertSame(
+			array(
+				'Town'     => '42',
+				'Pets'     => 2,
+				'Birthday' => '2024-02-29',
+				'Size'     => 'Large',
+				'Topics'   => array( 'Film', '> 18' ),
+				'Notes'    => 'One, Two',
+			),
+			EmailOctopusFieldMapper::match_list_fields(
+				array(
+					'Town'      => array( '42' ),
+					'Pets'      => array( '02' ),
+					'BadNumber' => array( 'two' ),
+					'Decimal'   => array( '1.5' ),
+					'Birthday'  => array( '2024-02-29' ),
+					'BadDate'   => array( '2023-02-29' ),
+					'LocalDate' => array( '29/02/2024' ),
+					'Size'      => array( 'Large' ),
+					'BadSize'   => array( 'Medium' ),
+					'Topics'    => array( '&gt; 18', 'Film', 'Unknown' ),
+					'Notes'     => array( 'One', 'Two' ),
+					'Deleted'   => array( 'No longer in the list' ),
+				),
+				$list
+			)
+		);
 	}
 
 	/**
-	 * A provider lookup failure never falls through to a contact request.
+	 * The signup follows the list's own setting for confirming by email.
+	 *
+	 * @testWith [true, "pending"]
+	 *           [false, "subscribed"]
+	 *
+	 * @param bool   $double_opt_in Whether the list asks people to confirm.
+	 * @param string $status Status sent, and the result.
+	 * @return void
+	 */
+	public function test_signup_follows_the_double_opt_in_setting( $double_opt_in, $status ) {
+		$this->store_profile( 'my-list' );
+		$api = ( new RAN_EmailOctopus_Jetpack_Forms_Api_Double() )->with_list( 'my-list', 'List', $double_opt_in );
+
+		$result = $this->subscribe();
+
+		$api->stop();
+		$this->assertSame( array( 'outcome' => $status ), $result );
+		$this->assertSame(
+			array(
+				array(
+					'method' => 'GET',
+					'path'   => '/lists/my-list',
+					'body'   => null,
+				),
+				array(
+					'method' => 'POST',
+					'path'   => '/lists/my-list/contacts',
+					'body'   => array(
+						'email_address' => 'ada@example.com',
+						'status'        => $status,
+					),
+				),
+			),
+			$api->requests
+		);
+	}
+
+	/**
+	 * Nobody is added when the list's setting is unknown.
 	 *
 	 * @return void
 	 */
-	public function test_form_resolution_error_isolated_before_contact_request() {
-		$this->store_profile( 'form', 'broken-form' );
-		update_option( 'emailoctopus_api_key', 'test-api-key' );
-		$request_count = 0;
-		$http_mock     = static function () use ( &$request_count ) {
-			++$request_count;
-			return new WP_Error( 'provider_unavailable', 'Provider unavailable.' );
-		};
-		add_filter( 'pre_http_request', $http_mock );
+	public function test_unknown_double_opt_in_setting_sends_no_contact() {
+		$this->store_profile( 'my-list' );
+		$api = ( new RAN_EmailOctopus_Jetpack_Forms_Api_Double() )->with_list( 'my-list' );
+		unset( $api->lists['my-list']['double_opt_in'] );
 
-		$result = ( new EmailOctopusSubscriber( IntegrationResolver::get_profile( self::PROFILE_ID ) ) )->subscribe( 'ada@example.com' );
+		$result = $this->subscribe();
 
-		remove_filter( 'pre_http_request', $http_mock );
+		$api->stop();
 		$this->assertWPError( $result );
-		$this->assertSame( 'ran_emailoctopus_jetpack_forms_emailoctopus_missing_credentials', $result->get_error_code() );
-		$this->assertSame( 1, $request_count );
+		$this->assertSame( 'ran_emailoctopus_jetpack_forms_emailoctopus_unknown_opt_in', $result->get_error_code() );
+		$this->assertSame( array(), $api->contacts() );
+	}
+
+	/**
+	 * Someone already on the list is not an error.
+	 *
+	 * @return void
+	 */
+	public function test_someone_already_on_the_list_is_reported_as_existing() {
+		$this->store_profile( 'my-list' );
+		$api           = ( new RAN_EmailOctopus_Jetpack_Forms_Api_Double() )->with_list( 'my-list' );
+		$api->existing = array( 'ada@example.com' );
+
+		$result = $this->subscribe();
+
+		$api->stop();
+		$this->assertSame( array( 'outcome' => 'existing' ), $result );
+	}
+
+	/**
+	 * A key EmailOctopus refuses gets an explanation, and nobody is sent.
+	 *
+	 * @return void
+	 */
+	public function test_refused_api_key_is_explained() {
+		$this->store_profile( 'my-list' );
+		$api = ( new RAN_EmailOctopus_Jetpack_Forms_Api_Double() )->with_list( 'my-list' );
+		update_option( 'emailoctopus_api_key', '00000000-0000-0000-0000-000000000000' );
+
+		$result = $this->subscribe();
+
+		$api->stop();
+		$this->assertWPError( $result );
+		$this->assertStringContainsString( 'legacy', $result->get_error_message() );
+		$this->assertStringNotContainsString( '00000000', $result->get_error_message() );
+		$this->assertSame( array(), $api->contacts() );
+	}
+
+	/**
+	 * A deleted list, or a failed connection, never leads to a contact request.
+	 *
+	 * @return void
+	 */
+	public function test_unreadable_list_sends_no_contact() {
+		$this->store_profile( 'deleted-list' );
+		$api = new RAN_EmailOctopus_Jetpack_Forms_Api_Double();
+
+		$result = $this->subscribe();
+
+		$api->stop();
+		$this->assertWPError( $result );
+		$this->assertSame( 'ran_emailoctopus_jetpack_forms_emailoctopus_not_found', $result->get_error_code() );
+		$this->assertCount( 1, $api->requests );
+
+		$fail   = static fn() => new WP_Error( 'provider_unavailable', 'Provider unavailable.' );
+		add_filter( 'pre_http_request', $fail );
+		$result = $this->subscribe();
+		remove_filter( 'pre_http_request', $fail );
+		$this->assertSame( 'provider_unavailable', $result->get_error_code() );
+	}
+
+	/**
+	 * A real signup sends typed values, and keeps every ticked choice.
+	 *
+	 * @return void
+	 */
+	public function test_signup_sends_typed_values() {
+		$this->store_profile( 'my-list', array( 'Pets', 'Topics' ) );
+		$api = ( new RAN_EmailOctopus_Jetpack_Forms_Api_Double() )->with_list( 'my-list', 'List', false, $this->typed_fields() );
+
+		$result = $this->subscribe(
+			array(
+				'1_Pets'   => '2',
+				'2_Topics' => array( 'Music', 'Film' ),
+			)
+		);
+
+		$api->stop();
+		$this->assertSame( array( 'outcome' => 'subscribed' ), $result );
+		$this->assertCount( 1, $api->contacts() );
+		$this->assertSame(
+			array(
+				'Pets'   => 2,
+				'Topics' => array( 'Music', 'Film' ),
+			),
+			$api->contacts()[0]['body']['fields']
+		);
+	}
+
+	/**
+	 * If EmailOctopus refuses a field, the person is still added, once and without the fields.
+	 *
+	 * @return void
+	 */
+	public function test_refused_field_does_not_lose_the_signup() {
+		$this->store_profile( 'my-list', array( 'Pets' ) );
+		$api    = ( new RAN_EmailOctopus_Jetpack_Forms_Api_Double() )->with_list( 'my-list', 'List', true, $this->typed_fields() );
+		$refuse = static fn( $response, $args ) => str_contains( (string) ( $args['body'] ?? '' ), '"fields"' ) ? RAN_EmailOctopus_Jetpack_Forms_Api_Double::problem( 422, 'Unprocessable content.', '/fields/Pets' ) : $response;
+		add_filter( 'pre_http_request', $refuse, 20, 2 );
+
+		$result = $this->subscribe( array( '1_Pets' => '2' ) );
+
+		remove_filter( 'pre_http_request', $refuse, 20 );
+		$api->stop();
+		$this->assertSame( 'pending', $result['outcome'] );
+		$this->assertSame( 'Unprocessable content. /fields/Pets This value is not valid.', $result['fields_error']->get_error_message() );
+		$this->assertCount( 2, $api->contacts() );
+		$this->assertSame(
+			array(
+				'email_address' => 'ada@example.com',
+				'status'        => 'pending',
+			),
+			$api->contacts()[1]['body']
+		);
+	}
+
+	/**
+	 * A refusal without fields isn't retried, and names what EmailOctopus objected to.
+	 *
+	 * @return void
+	 */
+	public function test_refused_address_is_named_in_the_error() {
+		$this->store_profile( 'my-list' );
+		$api    = ( new RAN_EmailOctopus_Jetpack_Forms_Api_Double() )->with_list( 'my-list' );
+		$refuse = static fn( $response, $args ) => 'POST' === $args['method'] ? RAN_EmailOctopus_Jetpack_Forms_Api_Double::problem( 422, 'Unprocessable content.', '/email_address' ) : $response;
+		add_filter( 'pre_http_request', $refuse, 20, 2 );
+
+		$result = $this->subscribe();
+
+		remove_filter( 'pre_http_request', $refuse, 20 );
+		$api->stop();
+		$this->assertWPError( $result );
+		$this->assertSame( 'Unprocessable content. /email_address This value is not valid.', $result->get_error_message() );
+		$this->assertCount( 1, $api->contacts() );
+	}
+
+	/**
+	 * The result comes from the status EmailOctopus saved, not the one that was sent.
+	 *
+	 * @testWith ["pending", "pending"]
+	 *           ["unsubscribed", ""]
+	 *
+	 * @param string $saved Status EmailOctopus returns.
+	 * @param string $outcome Expected result, or an empty string for an error.
+	 * @return void
+	 */
+	public function test_result_uses_the_status_emailoctopus_saved( $saved, $outcome ) {
+		$this->store_profile( 'my-list' );
+		$api    = ( new RAN_EmailOctopus_Jetpack_Forms_Api_Double() )->with_list( 'my-list' );
+		$change = static fn( $response, $args ) => 'POST' === $args['method'] ? array_merge( $response, array( 'body' => (string) wp_json_encode( array( 'status' => $saved ) ) ) ) : $response;
+		add_filter( 'pre_http_request', $change, 20, 2 );
+
+		$result = $this->subscribe();
+
+		remove_filter( 'pre_http_request', $change, 20 );
+		$api->stop();
+
+		if ( '' === $outcome ) {
+			$this->assertWPError( $result );
+			return;
+		}
+
+		$this->assertSame( array( 'outcome' => $outcome ), $result );
+	}
+
+	/**
+	 * Refusals an administrator can act on are explained.
+	 *
+	 * @testWith [403, "ran_emailoctopus_jetpack_forms_emailoctopus_not_found"]
+	 *           [429, "ran_emailoctopus_jetpack_forms_emailoctopus_rate_limited"]
+	 *           [500, "ran_emailoctopus_jetpack_forms_emailoctopus_bad_status"]
+	 *
+	 * @param int    $status HTTP status.
+	 * @param string $code Expected error code.
+	 * @return void
+	 */
+	public function test_refusals_have_their_own_error( $status, $code ) {
+		$api    = new RAN_EmailOctopus_Jetpack_Forms_Api_Double();
+		$refuse = static fn() => RAN_EmailOctopus_Jetpack_Forms_Api_Double::problem( $status, 'Refused.' );
+		add_filter( 'pre_http_request', $refuse, 20 );
+
+		$result = EmailOctopusApi::get_list( 'my-list' );
+
+		remove_filter( 'pre_http_request', $refuse, 20 );
+		$api->stop();
+		$this->assertWPError( $result );
+		$this->assertSame( $code, $result->get_error_code() );
+	}
+
+	/**
+	 * Every page of lists is read, and the key only ever goes in the header.
+	 *
+	 * @return void
+	 */
+	public function test_all_pages_of_lists_are_read() {
+		$api            = ( new RAN_EmailOctopus_Jetpack_Forms_Api_Double() )->with_list( 'one', 'One' )->with_list( 'two', 'Two' )->with_list( 'three', '' );
+		$api->page_size = 2;
+		$seen           = array();
+		$record         = static function ( $response, $args, $url ) use ( &$seen ) {
+			$seen[] = array( $url, $args['redirection'] );
+			return $response;
+		};
+		add_filter( 'pre_http_request', $record, 20, 3 );
+
+		$lists = EmailOctopusApi::get_lists();
+
+		remove_filter( 'pre_http_request', $record, 20 );
+		$api->stop();
+		$this->assertSame(
+			array(
+				array(
+					'id'   => 'one',
+					'name' => 'One',
+				),
+				array(
+					'id'   => 'two',
+					'name' => 'Two',
+				),
+				array(
+					'id'   => 'three',
+					'name' => '',
+				),
+			),
+			$lists
+		);
+		$this->assertSame(
+			array(
+				array( 'https://api.emailoctopus.com/lists', 0 ),
+				array( 'https://api.emailoctopus.com/lists?starting_after=a%2B%2F%3D2', 0 ),
+			),
+			$seen
+		);
+		$this->assertSame(
+			array(
+				'one' => 'One',
+				'two' => 'Two',
+			),
+			EmailOctopusApi::get_known_names()
+		);
+	}
+
+	/**
+	 * Sign up one address with the stored profile.
+	 *
+	 * @param array<string,mixed> $all_values Submitted values.
+	 * @return array{outcome:string}|WP_Error Result.
+	 */
+	private function subscribe( $all_values = array() ) {
+		return ( new EmailOctopusSubscriber( IntegrationResolver::get_profile( self::PROFILE_ID ) ) )->subscribe( 'ada@example.com', $all_values );
+	}
+
+	/**
+	 * List fields that don't hold text.
+	 *
+	 * @return list<array<string,mixed>>
+	 */
+	private function typed_fields() {
+		return array(
+			array(
+				'tag'  => 'Pets',
+				'type' => 'number',
+			),
+			array(
+				'tag'     => 'Topics',
+				'type'    => 'choice_multiple',
+				'choices' => array( 'Music', 'Film' ),
+			),
+		);
 	}
 
 	/**
 	 * Store one canonical profile.
 	 *
-	 * @param string $destination_type Destination type.
-	 * @param string $destination_id   Provider resource ID.
+	 * @param string       $list_id EmailOctopus list ID.
+	 * @param list<string> $tags EmailOctopus tags, each matched to the form field with the same name.
 	 * @return void
 	 */
-	private function store_profile( $destination_type, $destination_id ) {
+	private function store_profile( $list_id, $tags = array() ) {
 		$profile                = Settings::get_profile_defaults();
 		$profile['revision']    = 1;
 		$profile['label']       = 'Provider profile';
 		$profile['destination'] = array(
-			'type' => $destination_type,
-			'id'   => $destination_id,
+			'type' => 'list',
+			'id'   => $list_id,
 		);
+
+		foreach ( $tags as $tag ) {
+			$profile['field_map'][ $tag ] = array(
+				'source'    => strtolower( $tag ),
+				'transform' => 'as_is',
+			);
+		}
 
 		update_option(
 			Settings::OPTION_NAME,
@@ -262,25 +647,6 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Field_Mapping_Test extends WP_UnitT
 				'profiles'       => array( self::PROFILE_ID => $profile ),
 			),
 			false
-		);
-	}
-
-	/**
-	 * Build a WordPress HTTP response fixture.
-	 *
-	 * @param int                 $status Status code.
-	 * @param array<string,mixed> $body   JSON response body.
-	 * @return array<string,mixed>
-	 */
-	private static function http_response( $status, $body ) {
-		return array(
-			'headers'  => array(),
-			'body'     => wp_json_encode( $body ),
-			'response' => array(
-				'code'    => $status,
-				'message' => 200 === $status ? 'OK' : 'Error',
-			),
-			'cookies'  => array(),
 		);
 	}
 }

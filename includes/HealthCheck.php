@@ -276,27 +276,19 @@ final class HealthCheck {
 	}
 
 	/**
-	 * Check that the profile has exactly one destination, without contacting EmailOctopus.
+	 * Check that the profile has a list, without contacting EmailOctopus.
 	 *
 	 * @param array<string,mixed> $configuration Effective profile settings.
 	 * @return array{status:string,label:string,message:string} Check row.
 	 */
 	private static function check_destination( array $configuration ): array {
-		$form_id = trim( (string) ( $configuration['emailoctopus_form_id'] ?? '' ) );
 		$list_id = trim( (string) ( $configuration['emailoctopus_list_id'] ?? '' ) );
 
-		if ( '' === $form_id && '' === $list_id ) {
-			return self::row( 'skipped', __( 'EmailOctopus destination', 'ran-emailoctopus-jetpack-forms' ), __( 'No EmailOctopus form or list is selected. Routing can continue, but subscriptions are not configured.', 'ran-emailoctopus-jetpack-forms' ) );
+		if ( '' === $list_id ) {
+			return self::row( 'skipped', __( 'EmailOctopus destination', 'ran-emailoctopus-jetpack-forms' ), __( 'No EmailOctopus list is selected. Routing can continue, but subscriptions are not configured.', 'ran-emailoctopus-jetpack-forms' ) );
 		}
 
-		if ( '' !== $form_id && '' !== $list_id ) {
-			return self::row( 'error', __( 'EmailOctopus destination', 'ran-emailoctopus-jetpack-forms' ), __( 'Both a form and a list resolve after filters. Configure exactly one destination.', 'ran-emailoctopus-jetpack-forms' ) );
-		}
-
-		$type = '' !== $list_id ? __( 'list', 'ran-emailoctopus-jetpack-forms' ) : __( 'form', 'ran-emailoctopus-jetpack-forms' );
-		$id   = '' !== $list_id ? $list_id : $form_id;
-
-		return self::row( 'pass', __( 'EmailOctopus destination', 'ran-emailoctopus-jetpack-forms' ), sprintf( /* translators: 1: destination type, 2: provider resource ID. */ __( 'EmailOctopus %1$s "%2$s" is configured for this profile.', 'ran-emailoctopus-jetpack-forms' ), $type, $id ) );
+		return self::row( 'pass', __( 'EmailOctopus destination', 'ran-emailoctopus-jetpack-forms' ), sprintf( /* translators: %s: EmailOctopus list ID. */ __( 'EmailOctopus list "%s" is configured for this profile.', 'ran-emailoctopus-jetpack-forms' ), $list_id ) );
 	}
 
 	/**
@@ -440,14 +432,13 @@ final class HealthCheck {
 	}
 
 	/**
-	 * Ask EmailOctopus whether the profile's form or list exists.
+	 * Ask EmailOctopus whether the profile's list exists.
 	 *
 	 * @param IntegrationProfile $profile Profile to check.
 	 * @return array{available:bool,checks:list<array{status:string,label:string,message:string}>} Whether signups could be sent, and check rows.
 	 */
 	private static function check_provider( IntegrationProfile $profile ): array {
 		$configuration = $profile->get_configuration();
-		$form_id       = trim( (string) ( $configuration['emailoctopus_form_id'] ?? '' ) );
 		$list_id       = trim( (string) ( $configuration['emailoctopus_list_id'] ?? '' ) );
 
 		if ( '' === EmailOctopusApi::get_api_key() ) {
@@ -457,61 +448,22 @@ final class HealthCheck {
 			);
 		}
 
-		if ( '' === $form_id && '' === $list_id ) {
+		if ( '' === $list_id ) {
 			return array(
 				'available' => false,
 				'checks'    => array( self::row( 'skipped', __( 'EmailOctopus provider reachability', 'ran-emailoctopus-jetpack-forms' ), __( 'Provider reachability was not tested because this profile has no destination.', 'ran-emailoctopus-jetpack-forms' ) ) ),
 			);
 		}
 
-		if ( '' !== $form_id && '' !== $list_id ) {
-			return array(
-				'available' => false,
-				'checks'    => array( self::row( 'error', __( 'EmailOctopus provider reachability', 'ran-emailoctopus-jetpack-forms' ), __( 'Provider reachability was not tested because the effective destination is ambiguous.', 'ran-emailoctopus-jetpack-forms' ) ) ),
-			);
-		}
-
-		$checks = array();
-
-		if ( '' !== $form_id ) {
-			$form = EmailOctopusApi::get_form( $form_id );
-
-			if ( is_wp_error( $form ) ) {
-				return array(
-					'available' => false,
-					'checks'    => array( self::row( 'error', __( 'EmailOctopus provider reachability', 'ran-emailoctopus-jetpack-forms' ), $form->get_error_message() ) ),
-				);
-			}
-
-			$list_id  = sanitize_text_field( (string) ( $form['list_id'] ?? '' ) );
-			$checks[] = self::row( 'pass', __( 'EmailOctopus form', 'ran-emailoctopus-jetpack-forms' ), __( 'The configured EmailOctopus form resolves through the provider API.', 'ran-emailoctopus-jetpack-forms' ) );
-
-			if ( '' === $list_id ) {
-				$checks[] = self::row( 'error', __( 'EmailOctopus provider reachability', 'ran-emailoctopus-jetpack-forms' ), __( 'The configured EmailOctopus form did not resolve to a list.', 'ran-emailoctopus-jetpack-forms' ) );
-
-				return array(
-					'available' => false,
-					'checks'    => $checks,
-				);
-			}
-		}
-
 		$list = EmailOctopusApi::get_list( $list_id );
 
-		if ( is_wp_error( $list ) ) {
-			$checks[] = self::row( 'error', __( 'EmailOctopus provider reachability', 'ran-emailoctopus-jetpack-forms' ), $list->get_error_message() );
-
-			return array(
-				'available' => false,
-				'checks'    => $checks,
-			);
-		}
-
-		$checks[] = self::row( 'pass', __( 'EmailOctopus provider reachability', 'ran-emailoctopus-jetpack-forms' ), __( 'The configured EmailOctopus list resolves through the provider API.', 'ran-emailoctopus-jetpack-forms' ) );
-
 		return array(
-			'available' => true,
-			'checks'    => $checks,
+			'available' => ! is_wp_error( $list ),
+			'checks'    => array(
+				is_wp_error( $list )
+					? self::row( 'error', __( 'EmailOctopus provider reachability', 'ran-emailoctopus-jetpack-forms' ), $list->get_error_message() )
+					: self::row( 'pass', __( 'EmailOctopus provider reachability', 'ran-emailoctopus-jetpack-forms' ), __( 'The configured EmailOctopus list resolves through the provider API.', 'ran-emailoctopus-jetpack-forms' ) ),
+			),
 		);
 	}
 

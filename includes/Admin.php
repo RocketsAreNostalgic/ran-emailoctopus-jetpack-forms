@@ -238,7 +238,7 @@ final class Admin {
 					</div>
 					<h2 id="ran-emailoctopus-overview-title"><?php esc_html_e( 'EmailOctopus subscriptions for Jetpack Forms', 'ran-emailoctopus-jetpack-forms' ); ?></h2>
 				</header>
-				<p><?php esc_html_e( 'RAN EmailOctopus for Jetpack Forms connects selected saved Jetpack forms to an EmailOctopus list or form while leaving Jetpack responsible for the form, notifications and feedback storage.', 'ran-emailoctopus-jetpack-forms' ); ?></p>
+				<p><?php esc_html_e( 'RAN EmailOctopus for Jetpack Forms connects selected saved Jetpack forms to an EmailOctopus list while leaving Jetpack responsible for the form, notifications and feedback storage.', 'ran-emailoctopus-jetpack-forms' ); ?></p>
 				<p><?php esc_html_e( 'Each integration profile owns its assigned forms, destination, field mappings, success page and visitor messages. Unassigned forms continue through Jetpack without EmailOctopus subscription behavior.', 'ran-emailoctopus-jetpack-forms' ); ?></p>
 			</section>
 
@@ -904,7 +904,7 @@ final class Admin {
 	}
 
 	/**
-	 * Show the menu of EmailOctopus forms and lists.
+	 * Show the menu of EmailOctopus lists.
 	 *
 	 * It asks EmailOctopus for them. If that fails, the saved choice stays in the menu.
 	 *
@@ -914,22 +914,15 @@ final class Admin {
 	private static function render_destination_choice( mixed $destination ): void {
 		$destination = is_array( $destination ) ? $destination : array();
 		$selected    = self::destination_value( $destination );
-		$forms       = EmailOctopusApi::get_forms();
+		$lists       = EmailOctopusApi::get_lists();
 		$options     = array();
 
-		/* translators: Shown in place of an EmailOctopus form or list name that is empty. */
+		/* translators: Shown in place of an EmailOctopus list name that is empty. */
 		$untitled = __( 'Untitled', 'ran-emailoctopus-jetpack-forms' );
 
-		if ( ! is_wp_error( $forms ) ) {
-			foreach ( $forms as $form ) {
-				$form_id = $form['id'];
-				$list_id = $form['list_id'];
-				if ( '' !== $form_id ) {
-					$options[ 'form:' . $form_id ] = sprintf( /* translators: 1: form name, 2: form ID. */ __( 'Form: %1$s (%2$s)', 'ran-emailoctopus-jetpack-forms' ), '' !== $form['name'] ? $form['name'] : $untitled, $form_id );
-				}
-				if ( '' !== $list_id ) {
-					$options[ 'list:' . $list_id ] = sprintf( /* translators: 1: list name, 2: list ID. */ __( 'List: %1$s (%2$s)', 'ran-emailoctopus-jetpack-forms' ), '' !== $form['list_name'] ? $form['list_name'] : $untitled, $list_id );
-				}
+		if ( ! is_wp_error( $lists ) ) {
+			foreach ( $lists as $list ) {
+				$options[ 'list:' . $list['id'] ] = sprintf( /* translators: 1: list name, 2: list ID. */ __( 'List: %1$s (%2$s)', 'ran-emailoctopus-jetpack-forms' ), '' !== $list['name'] ? $list['name'] : $untitled, $list['id'] );
 			}
 		}
 
@@ -946,9 +939,9 @@ final class Admin {
 				<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $selected, $value ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?>
 		</select></p>
 		<?php
-		if ( is_wp_error( $forms ) ) :
+		if ( is_wp_error( $lists ) ) :
 			?>
-			<p class="description"><?php echo esc_html( $forms->get_error_message() ); ?> <?php esc_html_e( 'The stored choice is preserved.', 'ran-emailoctopus-jetpack-forms' ); ?></p><?php endif; ?>
+			<p class="description"><?php echo esc_html( $lists->get_error_message() ); ?> <?php esc_html_e( 'The stored choice is preserved.', 'ran-emailoctopus-jetpack-forms' ); ?></p><?php endif; ?>
 		<?php
 	}
 
@@ -1077,15 +1070,7 @@ final class Admin {
 		}
 		$config  = $configuration->get_configuration();
 		$list_id = trim( (string) ( $config['emailoctopus_list_id'] ?? '' ) );
-		$form_id = trim( (string) ( $config['emailoctopus_form_id'] ?? '' ) );
 
-		if ( '' === $list_id && '' !== $form_id ) {
-			$form = EmailOctopusApi::get_form( $form_id );
-			if ( is_wp_error( $form ) ) {
-				return $form;
-			}
-			$list_id = sanitize_text_field( (string) ( $form['list_id'] ?? '' ) );
-		}
 		if ( '' === $list_id ) {
 			return array();
 		}
@@ -1103,9 +1088,9 @@ final class Admin {
 		$value = sanitize_text_field( (string) ( $input['destination_value'] ?? self::destination_value( $input['destination'] ?? array() ) ) );
 		$type  = '';
 		$id    = '';
-		if ( preg_match( '/^(form|list):(.+)$/', $value, $matches ) ) {
-			$type = $matches[1];
-			$id   = sanitize_text_field( $matches[2] );
+		if ( preg_match( '/^list:(.+)$/', $value, $matches ) ) {
+			$type = 'list';
+			$id   = sanitize_text_field( $matches[1] );
 		}
 		return array(
 			'label'       => (string) ( $input['label'] ?? '' ),
@@ -1305,7 +1290,7 @@ final class Admin {
 	private static function destination_value( mixed $destination ): string {
 		$type = is_array( $destination ) ? (string) ( $destination['type'] ?? '' ) : '';
 		$id   = is_array( $destination ) ? (string) ( $destination['id'] ?? '' ) : '';
-		return in_array( $type, array( 'form', 'list' ), true ) && '' !== $id ? $type . ':' . $id : '';
+		return 'list' === $type && '' !== $id ? 'list:' . $id : '';
 	}
 
 	/**
@@ -1315,16 +1300,11 @@ final class Admin {
 	 * @return string Translated description.
 	 */
 	private static function destination_label( array $configuration ) {
-		$form_id = trim( (string) ( $configuration['emailoctopus_form_id'] ?? '' ) );
 		$list_id = trim( (string) ( $configuration['emailoctopus_list_id'] ?? '' ) );
 		$names   = EmailOctopusApi::get_known_names();
 		if ( '' !== $list_id ) {
 			/* translators: %s: EmailOctopus list name, or its ID when the name is not known. */
 			return sprintf( __( 'List: %s', 'ran-emailoctopus-jetpack-forms' ), $names[ $list_id ] ?? $list_id );
-		}
-		if ( '' !== $form_id ) {
-			/* translators: %s: EmailOctopus form name, or its ID when the name is not known. */
-			return sprintf( __( 'Form: %s', 'ran-emailoctopus-jetpack-forms' ), $names[ $form_id ] ?? $form_id );
 		}
 		return __( 'Not configured', 'ran-emailoctopus-jetpack-forms' );
 	}
