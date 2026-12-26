@@ -162,6 +162,31 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Field_Mapping_Test extends WP_UnitT
 	}
 
 	/**
+	 * Only the text in a field with structured data is used.
+	 *
+	 * @return void
+	 */
+	public function test_structured_values_are_ignored() {
+		$this->assertSame(
+			array( 'File' => array( 'g12-upload' ) ),
+			EmailOctopusFieldMapper::build_fields_payload(
+				array(
+					'1_File' => array(
+						'field_id' => 'g12-upload',
+						'files'    => array( array( 'name' => 'a.pdf' ) ),
+					),
+				),
+				array(
+					'File' => array(
+						'source'    => 'file',
+						'transform' => 'as_is',
+					),
+				)
+			)
+		);
+	}
+
+	/**
 	 * A one-word value is intentionally omitted by remaining_words.
 	 *
 	 * @return void
@@ -251,7 +276,7 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Field_Mapping_Test extends WP_UnitT
 			EmailOctopusFieldMapper::match_list_fields(
 				array(
 					'Town'      => array( '42' ),
-					'Pets'      => array( '2' ),
+					'Pets'      => array( '02' ),
 					'BadNumber' => array( 'two' ),
 					'Decimal'   => array( '1.5' ),
 					'Birthday'  => array( '2024-02-29' ),
@@ -425,7 +450,8 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Field_Mapping_Test extends WP_UnitT
 
 		remove_filter( 'pre_http_request', $refuse, 20 );
 		$api->stop();
-		$this->assertSame( array( 'outcome' => 'pending' ), $result );
+		$this->assertSame( 'pending', $result['outcome'] );
+		$this->assertSame( 'Unprocessable content. /fields/Pets This value is not valid.', $result['fields_error']->get_error_message() );
 		$this->assertCount( 2, $api->contacts() );
 		$this->assertSame(
 			array(

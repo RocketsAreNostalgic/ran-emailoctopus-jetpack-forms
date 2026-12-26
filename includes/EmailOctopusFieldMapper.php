@@ -344,7 +344,8 @@ final class EmailOctopusFieldMapper {
 			$values    = array();
 
 			foreach ( (array) self::get_submitted_value_raw( $all_values, $source ) as $value ) {
-				$value = self::transform_value( sanitize_text_field( (string) $value ), $transform );
+				// Uploads and image choices hold more than text, which EmailOctopus can't use.
+				$value = is_scalar( $value ) ? self::transform_value( sanitize_text_field( (string) $value ), $transform ) : '';
 
 				if ( '' !== $value ) {
 					$values[] = $value;
@@ -401,7 +402,7 @@ final class EmailOctopusFieldMapper {
 
 		switch ( $field['type'] ?? '' ) {
 			case 'number':
-				return filter_var( $value, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE );
+				return 1 === preg_match( '/^[+-]?\d{1,18}$/D', $value ) ? (int) $value : null;
 
 			case 'date':
 				$is_date = 1 === preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/D', $value, $date ) && checkdate( (int) $date[2], (int) $date[3], (int) $date[1] );

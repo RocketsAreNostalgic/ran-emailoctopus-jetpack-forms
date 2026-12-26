@@ -521,15 +521,15 @@ msgstr ""
 msgid "Send lowercase"
 msgstr ""
 
-#: includes/EmailOctopusSubscriber.php:48
+#: includes/EmailOctopusSubscriber.php:49
 msgid "A valid email address is required."
 msgstr ""
 
-#: includes/EmailOctopusSubscriber.php:61
+#: includes/EmailOctopusSubscriber.php:62
 msgid "EmailOctopus did not say whether this list asks people to confirm by email."
 msgstr ""
 
-#: includes/EmailOctopusSubscriber.php:99
+#: includes/EmailOctopusSubscriber.php:102
 msgid "EmailOctopus returned an unknown contact status."
 msgstr ""
 

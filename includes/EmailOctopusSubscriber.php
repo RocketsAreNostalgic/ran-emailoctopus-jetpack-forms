@@ -39,7 +39,8 @@ final class EmailOctopusSubscriber {
 	 *
 	 * @param string                  $email_address Email address the visitor submitted.
 	 * @param array<int|string,mixed> $all_values Submitted Jetpack values, used to fill in mapped fields.
-	 * @return array{outcome:string}|\WP_Error Result `pending`, `subscribed` or `existing`, or why the signup failed.
+	 * @return array{outcome:string,fields_error?:\WP_Error}|\WP_Error Result `pending`, `subscribed` or `existing`, or why the signup failed.
+	 *                                                               `fields_error` says why the person was added without the matched fields.
 	 */
 	public function subscribe( $email_address, $all_values = array() ): array|\WP_Error {
 		$email_address = sanitize_email( $email_address );
@@ -78,10 +79,12 @@ final class EmailOctopusSubscriber {
 			$contact['fields'] = $fields;
 		}
 
-		$saved = EmailOctopusApi::create_contact( $list_id, $contact );
+		$saved   = EmailOctopusApi::create_contact( $list_id, $contact );
+		$refused = array();
 
 		// A refused field must not cost the signup, so try once more with only the address.
 		if ( is_wp_error( $saved ) && isset( $contact['fields'] ) && 422 === ( $saved->get_error_data()['status'] ?? 0 ) ) {
+			$refused = array( 'fields_error' => $saved );
 			unset( $contact['fields'] );
 			$saved = EmailOctopusApi::create_contact( $list_id, $contact );
 		}
@@ -93,7 +96,7 @@ final class EmailOctopusSubscriber {
 		$status = $saved['status'] ?? '';
 
 		if ( 'pending' === $status || 'subscribed' === $status ) {
-			return array( 'outcome' => $status );
+			return array( 'outcome' => $status ) + $refused;
 		}
 
 		return new \WP_Error( 'ran_emailoctopus_jetpack_forms_emailoctopus_unknown_contact_status', __( 'EmailOctopus returned an unknown contact status.', 'ran-emailoctopus-jetpack-forms' ) );

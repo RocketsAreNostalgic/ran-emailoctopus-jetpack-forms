@@ -139,6 +139,7 @@ The EmailOctopus and Jetpack logos are adapted from those companies' official Wo
 * The plugin now uses version 2 of EmailOctopus's API. If EmailOctopus labels your API key "legacy", create a new one there and save it in the EmailOctopus plugin. Until you do, nobody new is added to your list.
 * You can choose any list in your account, without making an EmailOctopus form for it first. If a profile uses an EmailOctopus form, choose a list for it before you update, or your profiles won't load.
 * If a value doesn't fit its EmailOctopus field, such as a word in a number field, it's left out and the person is still added.
+* If someone ticks several choices in a field you've matched, all of them are sent, not only the first.
 * A ticked signup box now works on sites that aren't in English. Before, people who ticked it there may not have been added.
 * Fields are no longer missed because their label has a comma or other punctuation in it.
 * If the label of a field you chose contains &, < or >, check that the field is still chosen in the settings after you update. If it isn't, that form won't add anyone to your list until you choose it again.

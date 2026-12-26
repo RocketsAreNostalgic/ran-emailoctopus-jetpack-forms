@@ -547,6 +547,41 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Runtime_Isolation_Test extends WP_U
 	}
 
 	/**
+	 * When EmailOctopus refuses a field, the response records both the signup and the reason.
+	 *
+	 * @return void
+	 */
+	public function test_refused_field_is_recorded_with_the_signup() {
+		$form_id = $this->create_saved_form();
+		$profile = $this->profile( 'Alpha', array( $form_id ), $this->create_success_page(), 'list-alpha' );
+		$this->store_profiles( array( self::PROFILE_A => $profile ) );
+		$fields = array(
+			array(
+				'tag'  => array_key_first( $profile['field_map'] ),
+				'type' => 'text',
+			),
+		);
+		$api    = ( new RAN_EmailOctopus_Jetpack_Forms_Api_Double() )->with_list( 'list-alpha', 'List', false, $fields );
+		$refuse = static fn( $response, $args ) => str_contains( (string) ( $args['body'] ?? '' ), '"fields"' ) ? RAN_EmailOctopus_Jetpack_Forms_Api_Double::problem( 422, 'Unprocessable content.', '/fields/Name' ) : $response;
+		add_filter( 'pre_http_request', $refuse, 20, 2 );
+
+		$feedback = $this->submit(
+			self::PROFILE_A,
+			$form_id,
+			array(
+				'1_Email'   => 'reader@example.com',
+				'2_Consent' => 'Yes',
+				'3_Name'    => 'Ada',
+			)
+		);
+
+		remove_filter( 'pre_http_request', $refuse, 20 );
+		$api->stop();
+		$this->assertSame( 'subscribed', get_post_meta( $feedback, '_ran_emailoctopus_subscription_status', true ) );
+		$this->assertStringContainsString( '/fields/Name', get_post_meta( $feedback, '_ran_emailoctopus_subscription_error', true )['message'] );
+	}
+
+	/**
 	 * An incomplete destination skips EmailOctopus without recording an outcome.
 	 *
 	 * @return void

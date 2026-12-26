@@ -278,20 +278,20 @@ final class JetpackForms {
 
 		$result = ( new EmailOctopusSubscriber( $profile ) )->subscribe( $email_address, $all_values );
 
-		if ( is_wp_error( $result ) ) {
-			update_post_meta( $post_id, '_ran_emailoctopus_subscription_status', 'failed' );
+		$error = is_wp_error( $result ) ? $result : ( $result['fields_error'] ?? null );
+
+		if ( null !== $error ) {
 			update_post_meta(
 				$post_id,
 				'_ran_emailoctopus_subscription_error',
 				array(
-					'code'    => $result->get_error_code(),
-					'message' => $result->get_error_message(),
+					'code'    => $error->get_error_code(),
+					'message' => $error->get_error_message(),
 				)
 			);
-			return;
 		}
 
-		update_post_meta( $post_id, '_ran_emailoctopus_subscription_status', sanitize_key( $result['outcome'] ?? 'failed' ) );
+		update_post_meta( $post_id, '_ran_emailoctopus_subscription_status', is_wp_error( $result ) ? 'failed' : sanitize_key( $result['outcome'] ) );
 	}
 
 	/**
