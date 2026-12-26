@@ -153,4 +153,4 @@ See the [full history on GitHub](https://github.com/RocketsAreNostalgic/ran-emai
 == Upgrade Notice ==
 
 = 2.4.0 =
-This version needs an EmailOctopus API key that isn't labeled "legacy". If a profile uses an EmailOctopus form, choose a list for it before you update, or your profiles won't load. If a field's label contains &, < or >, check that the field is still chosen afterwards.
+Before you update: replace an EmailOctopus API key labeled as legacy, and choose a list for any profile that uses an EmailOctopus form, or your profiles won't load. Afterwards, check that your field choices are still set.
