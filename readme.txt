@@ -10,7 +10,7 @@ X-Release-Please-End: x-release-please-end
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
-Let people join your EmailOctopus list from the Jetpack forms you already have. Only those who tick the box are added.
+Add a mailing list signup to your Jetpack forms. People tick a box to join your EmailOctopus list.
 
 == Description ==
 
