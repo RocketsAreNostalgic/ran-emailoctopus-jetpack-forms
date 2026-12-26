@@ -136,11 +136,10 @@ The EmailOctopus and Jetpack logos are adapted from those companies' official Wo
 == Changelog ==
 
 = 2.4.0 =
-* A ticked signup box is now recognized on sites in any language. Before, people who ticked it on a site that wasn't in English may not have been added.
+* A ticked signup box now works on sites that aren't in English. Before, people who ticked it there may not have been added.
 * Fields are no longer missed because their label has a comma or other punctuation in it.
 * If the label of a field you chose contains &, < or >, choose that field again in the settings after you update. Until you do, that form won't add anyone to your list.
 * The list of profiles shows the names of your forms and lists, and an EmailOctopus form or list without a name appears as "Untitled".
-* A link can no longer put its own words in an error message on the settings page.
 * Deleting the plugin now removes its settings, and its notes about who signed up, on every site if you use a network.
 * The settings page has a new header.
 * Tested with WordPress 7.2.
