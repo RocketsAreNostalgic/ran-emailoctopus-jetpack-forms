@@ -80,6 +80,12 @@ final class EmailOctopusSubscriber {
 
 		$saved = EmailOctopusApi::create_contact( $list_id, $contact );
 
+		// A refused field must not cost the signup, so try once more with only the address.
+		if ( is_wp_error( $saved ) && isset( $contact['fields'] ) && 422 === ( $saved->get_error_data()['status'] ?? 0 ) ) {
+			unset( $contact['fields'] );
+			$saved = EmailOctopusApi::create_contact( $list_id, $contact );
+		}
+
 		if ( is_wp_error( $saved ) ) {
 			return 409 === ( $saved->get_error_data()['status'] ?? 0 ) ? array( 'outcome' => 'existing' ) : $saved;
 		}

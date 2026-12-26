@@ -23,6 +23,7 @@ const result = spawnSync(
 		'.',
 		'languages/ran-emailoctopus-jetpack-forms.pot',
 		'--domain=ran-emailoctopus-jetpack-forms',
+		'--slug=ran-emailoctopus-jetpack-forms',
 		'--exclude=node_modules,tests',
 	],
 	{ cwd: root, stdio: 'inherit' }

@@ -119,14 +119,14 @@ final class RAN_EmailOctopus_Jetpack_Forms_Api_Double {
 
 		if ( 'GET' === $args['method'] && '/lists' === $path ) {
 			parse_str( $parts['query'] ?? '', $query );
-			$start = (int) ( $query['starting_after'] ?? 0 );
+			$start = (int) substr( $query['starting_after'] ?? 'a+/=0', 4 );
 			$next  = $start + $this->page_size;
 
 			return self::response(
 				200,
 				array(
 					'data'   => array_slice( array_values( $this->lists ), $start, $this->page_size ),
-					'paging' => array( 'next' => $next < count( $this->lists ) ? array( 'starting_after' => (string) $next ) : null ),
+					'paging' => array( 'next' => $next < count( $this->lists ) ? array( 'starting_after' => 'a+/=' . $next ) : null ),
 				)
 			);
 		}
@@ -180,7 +180,7 @@ final class RAN_EmailOctopus_Jetpack_Forms_Api_Double {
 			$choices = $fields[ $tag ]['choices'] ?? array();
 			$valid   = match ( $fields[ $tag ]['type'] ?? '' ) {
 				'text'            => is_string( $value ),
-				'number'          => is_int( $value ) || is_float( $value ),
+				'number'          => is_int( $value ),
 				'date'            => is_string( $value ) && gmdate( 'Y-m-d', (int) strtotime( $value . ' UTC' ) ) === $value,
 				'choice_single'   => in_array( $value, $choices, true ),
 				'choice_multiple' => is_array( $value ) && array() === array_diff( $value, $choices ),

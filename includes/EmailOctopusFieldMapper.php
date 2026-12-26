@@ -327,7 +327,7 @@ final class EmailOctopusFieldMapper {
 	 *
 	 * @param array<int|string,mixed> $all_values Submitted Jetpack values.
 	 * @param array<int|string,mixed> $field_map Profile's field mapping, keyed by EmailOctopus tag.
-	 * @return array<int|string,string> Values keyed by EmailOctopus tag.
+	 * @return array<int|string,list<string>> Values keyed by EmailOctopus tag. Only a field with several choices has more than one.
 	 */
 	public static function build_fields_payload( $all_values, $field_map ): array {
 		$field_map = is_array( $field_map ) ? $field_map : array();
@@ -340,19 +340,20 @@ final class EmailOctopusFieldMapper {
 				continue;
 			}
 
-			$value = self::get_submitted_value( $all_values, $source );
+			$transform = (string) ( $mapping['transform'] ?? 'as_is' );
+			$values    = array();
 
-			if ( '' === $value ) {
-				continue;
+			foreach ( (array) self::get_submitted_value_raw( $all_values, $source ) as $value ) {
+				$value = self::transform_value( sanitize_text_field( (string) $value ), $transform );
+
+				if ( '' !== $value ) {
+					$values[] = $value;
+				}
 			}
 
-			$value = self::transform_value( $value, (string) ( $mapping['transform'] ?? 'as_is' ) );
-
-			if ( '' === $value ) {
-				continue;
+			if ( array() !== $values ) {
+				$payload[ $tag ] = $values;
 			}
-
-			$payload[ $tag ] = $value;
 		}
 
 		return $payload;
@@ -364,9 +365,9 @@ final class EmailOctopusFieldMapper {
 	 * EmailOctopus refuses the whole signup if one value has the wrong type, so a bad value
 	 * is dropped to keep the person.
 	 *
-	 * @param array<string,string> $values Values keyed by EmailOctopus tag.
-	 * @param array<mixed>         $emailoctopus_list List as returned by EmailOctopus.
-	 * @return array<string,string|int|float|list<string>> Values EmailOctopus can accept.
+	 * @param array<int|string,list<string>> $values Submitted values keyed by EmailOctopus tag.
+	 * @param array<mixed>                   $emailoctopus_list List as returned by EmailOctopus.
+	 * @return array<string,string|int|list<string>> Values EmailOctopus can accept.
 	 */
 	public static function match_list_fields( array $values, array $emailoctopus_list ): array {
 		$matched = array();
@@ -378,7 +379,7 @@ final class EmailOctopusFieldMapper {
 				continue;
 			}
 
-			$converted = self::convert_value( $values[ $tag ], $field );
+			$converted = self::convert_values( $values[ $tag ], $field );
 
 			if ( null !== $converted ) {
 				$matched[ $tag ] = $converted;
@@ -389,29 +390,36 @@ final class EmailOctopusFieldMapper {
 	}
 
 	/**
-	 * Convert one value to the type its field expects.
+	 * Convert a field's values to the type EmailOctopus expects.
 	 *
-	 * @param string       $value Value to send.
+	 * @param list<string> $values Submitted values, with at least one.
 	 * @param array<mixed> $field Field as described by EmailOctopus.
-	 * @return string|int|float|list<string>|null Converted value, or null if it doesn't fit.
+	 * @return string|int|list<string>|null Converted value, or null if it doesn't fit.
 	 */
-	private static function convert_value( string $value, array $field ): string|int|float|array|null {
+	private static function convert_values( array $values, array $field ): string|int|array|null {
+		$value = $values[0];
+
 		switch ( $field['type'] ?? '' ) {
 			case 'number':
-				return is_numeric( $value ) && is_finite( (float) $value ) ? $value + 0 : null;
+				return filter_var( $value, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE );
 
 			case 'date':
 				$is_date = 1 === preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/D', $value, $date ) && checkdate( (int) $date[2], (int) $date[3], (int) $date[1] );
 				return $is_date ? $value : null;
 
 			case 'choice_single':
-				return in_array( $value, (array) ( $field['choices'] ?? array() ), true ) ? $value : null;
-
 			case 'choice_multiple':
-				return in_array( $value, (array) ( $field['choices'] ?? array() ), true ) ? array( $value ) : null;
+				// Jetpack encodes some characters in the answer, such as < and >.
+				$choices = array_values( array_intersect( (array) ( $field['choices'] ?? array() ), array_map( array( self::class, 'decode_label' ), $values ) ) );
+
+				if ( array() === $choices ) {
+					return null;
+				}
+
+				return 'choice_single' === $field['type'] ? $choices[0] : $choices;
 
 			default:
-				return $value;
+				return implode( ', ', $values );
 		}
 	}
 

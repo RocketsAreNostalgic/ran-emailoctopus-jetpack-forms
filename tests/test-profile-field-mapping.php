@@ -63,10 +63,10 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Field_Mapping_Test extends WP_UnitT
 
 		$this->assertSame(
 			array(
-				'AsIs'      => 'Ada Augusta Lovelace',
-				'First'     => 'Ada',
-				'Remaining' => 'Augusta Lovelace',
-				'Lower'     => 'ada augusta lovelace',
+				'AsIs'      => array( 'Ada Augusta Lovelace' ),
+				'First'     => array( 'Ada' ),
+				'Remaining' => array( 'Augusta Lovelace' ),
+				'Lower'     => array( 'ada augusta lovelace' ),
 			),
 			$payload
 		);
@@ -198,15 +198,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Field_Mapping_Test extends WP_UnitT
 					'type' => 'number',
 				),
 				array(
-					'tag'  => 'Height',
-					'type' => 'number',
-				),
-				array(
 					'tag'  => 'BadNumber',
 					'type' => 'number',
 				),
 				array(
-					'tag'  => 'HugeNumber',
+					'tag'  => 'Decimal',
 					'type' => 'number',
 				),
 				array(
@@ -234,7 +230,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Field_Mapping_Test extends WP_UnitT
 				array(
 					'tag'     => 'Topics',
 					'type'    => 'choice_multiple',
-					'choices' => array( 'Music', 'Film' ),
+					'choices' => array( 'Music', 'Film', '> 18' ),
+				),
+				array(
+					'tag'  => 'Notes',
+					'type' => 'text',
 				),
 			),
 		);
@@ -243,25 +243,25 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Field_Mapping_Test extends WP_UnitT
 			array(
 				'Town'     => '42',
 				'Pets'     => 2,
-				'Height'   => 1.5,
 				'Birthday' => '2024-02-29',
 				'Size'     => 'Large',
-				'Topics'   => array( 'Film' ),
+				'Topics'   => array( 'Film', '> 18' ),
+				'Notes'    => 'One, Two',
 			),
 			EmailOctopusFieldMapper::match_list_fields(
 				array(
-					'Town'       => '42',
-					'Pets'       => '2',
-					'Height'     => '1.5',
-					'BadNumber'  => 'two',
-					'HugeNumber' => '1e999',
-					'Birthday'   => '2024-02-29',
-					'BadDate'    => '2023-02-29',
-					'LocalDate'  => '29/02/2024',
-					'Size'       => 'Large',
-					'BadSize'    => 'Medium',
-					'Topics'     => 'Film',
-					'Deleted'    => 'No longer in the list',
+					'Town'      => array( '42' ),
+					'Pets'      => array( '2' ),
+					'BadNumber' => array( 'two' ),
+					'Decimal'   => array( '1.5' ),
+					'Birthday'  => array( '2024-02-29' ),
+					'BadDate'   => array( '2023-02-29' ),
+					'LocalDate' => array( '29/02/2024' ),
+					'Size'      => array( 'Large' ),
+					'BadSize'   => array( 'Medium' ),
+					'Topics'    => array( '&gt; 18', 'Film', 'Unknown' ),
+					'Notes'     => array( 'One', 'Two' ),
+					'Deleted'   => array( 'No longer in the list' ),
 				),
 				$list
 			)
@@ -383,14 +383,68 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Field_Mapping_Test extends WP_UnitT
 	}
 
 	/**
-	 * A refusal names the value EmailOctopus objected to.
+	 * A real signup sends typed values, and keeps every ticked choice.
 	 *
 	 * @return void
 	 */
-	public function test_refused_value_is_named_in_the_error() {
+	public function test_signup_sends_typed_values() {
+		$this->store_profile( 'my-list', array( 'Pets', 'Topics' ) );
+		$api = ( new RAN_EmailOctopus_Jetpack_Forms_Api_Double() )->with_list( 'my-list', 'List', false, $this->typed_fields() );
+
+		$result = $this->subscribe(
+			array(
+				'1_Pets'   => '2',
+				'2_Topics' => array( 'Music', 'Film' ),
+			)
+		);
+
+		$api->stop();
+		$this->assertSame( array( 'outcome' => 'subscribed' ), $result );
+		$this->assertCount( 1, $api->contacts() );
+		$this->assertSame(
+			array(
+				'Pets'   => 2,
+				'Topics' => array( 'Music', 'Film' ),
+			),
+			$api->contacts()[0]['body']['fields']
+		);
+	}
+
+	/**
+	 * If EmailOctopus refuses a field, the person is still added, once and without the fields.
+	 *
+	 * @return void
+	 */
+	public function test_refused_field_does_not_lose_the_signup() {
+		$this->store_profile( 'my-list', array( 'Pets' ) );
+		$api    = ( new RAN_EmailOctopus_Jetpack_Forms_Api_Double() )->with_list( 'my-list', 'List', true, $this->typed_fields() );
+		$refuse = static fn( $response, $args ) => str_contains( (string) ( $args['body'] ?? '' ), '"fields"' ) ? RAN_EmailOctopus_Jetpack_Forms_Api_Double::problem( 422, 'Unprocessable content.', '/fields/Pets' ) : $response;
+		add_filter( 'pre_http_request', $refuse, 20, 2 );
+
+		$result = $this->subscribe( array( '1_Pets' => '2' ) );
+
+		remove_filter( 'pre_http_request', $refuse, 20 );
+		$api->stop();
+		$this->assertSame( array( 'outcome' => 'pending' ), $result );
+		$this->assertCount( 2, $api->contacts() );
+		$this->assertSame(
+			array(
+				'email_address' => 'ada@example.com',
+				'status'        => 'pending',
+			),
+			$api->contacts()[1]['body']
+		);
+	}
+
+	/**
+	 * A refusal without fields isn't retried, and names what EmailOctopus objected to.
+	 *
+	 * @return void
+	 */
+	public function test_refused_address_is_named_in_the_error() {
 		$this->store_profile( 'my-list' );
 		$api    = ( new RAN_EmailOctopus_Jetpack_Forms_Api_Double() )->with_list( 'my-list' );
-		$refuse = static fn( $response, $args ) => 'POST' === $args['method'] ? RAN_EmailOctopus_Jetpack_Forms_Api_Double::problem( 422, 'Unprocessable content.', '/fields/Town' ) : $response;
+		$refuse = static fn( $response, $args ) => 'POST' === $args['method'] ? RAN_EmailOctopus_Jetpack_Forms_Api_Double::problem( 422, 'Unprocessable content.', '/email_address' ) : $response;
 		add_filter( 'pre_http_request', $refuse, 20, 2 );
 
 		$result = $this->subscribe();
@@ -398,8 +452,61 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Field_Mapping_Test extends WP_UnitT
 		remove_filter( 'pre_http_request', $refuse, 20 );
 		$api->stop();
 		$this->assertWPError( $result );
-		$this->assertSame( 'Unprocessable content. /fields/Town This value is not valid.', $result->get_error_message() );
-		$this->assertSame( array( 'status' => 422 ), $result->get_error_data() );
+		$this->assertSame( 'Unprocessable content. /email_address This value is not valid.', $result->get_error_message() );
+		$this->assertCount( 1, $api->contacts() );
+	}
+
+	/**
+	 * The result comes from the status EmailOctopus saved, not the one that was sent.
+	 *
+	 * @testWith ["pending", "pending"]
+	 *           ["unsubscribed", ""]
+	 *
+	 * @param string $saved Status EmailOctopus returns.
+	 * @param string $outcome Expected result, or an empty string for an error.
+	 * @return void
+	 */
+	public function test_result_uses_the_status_emailoctopus_saved( $saved, $outcome ) {
+		$this->store_profile( 'my-list' );
+		$api    = ( new RAN_EmailOctopus_Jetpack_Forms_Api_Double() )->with_list( 'my-list' );
+		$change = static fn( $response, $args ) => 'POST' === $args['method'] ? array_merge( $response, array( 'body' => (string) wp_json_encode( array( 'status' => $saved ) ) ) ) : $response;
+		add_filter( 'pre_http_request', $change, 20, 2 );
+
+		$result = $this->subscribe();
+
+		remove_filter( 'pre_http_request', $change, 20 );
+		$api->stop();
+
+		if ( '' === $outcome ) {
+			$this->assertWPError( $result );
+			return;
+		}
+
+		$this->assertSame( array( 'outcome' => $outcome ), $result );
+	}
+
+	/**
+	 * Refusals an administrator can act on are explained.
+	 *
+	 * @testWith [403, "ran_emailoctopus_jetpack_forms_emailoctopus_not_found"]
+	 *           [429, "ran_emailoctopus_jetpack_forms_emailoctopus_rate_limited"]
+	 *           [500, "ran_emailoctopus_jetpack_forms_emailoctopus_bad_status"]
+	 *
+	 * @param int    $status HTTP status.
+	 * @param string $code Expected error code.
+	 * @return void
+	 */
+	public function test_refusals_have_their_own_error( $status, $code ) {
+		$api    = new RAN_EmailOctopus_Jetpack_Forms_Api_Double();
+		$refuse = static fn() => RAN_EmailOctopus_Jetpack_Forms_Api_Double::problem( $status, 'Refused.' );
+		add_filter( 'pre_http_request', $refuse, 20 );
+
+		$result = EmailOctopusApi::get_list( 'my-list' );
+
+		remove_filter( 'pre_http_request', $refuse, 20 );
+		$api->stop();
+		$this->assertWPError( $result );
+		$this->assertSame( $code, $result->get_error_code() );
 	}
 
 	/**
@@ -441,7 +548,7 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Field_Mapping_Test extends WP_UnitT
 		$this->assertSame(
 			array(
 				array( 'https://api.emailoctopus.com/lists', 0 ),
-				array( 'https://api.emailoctopus.com/lists?starting_after=2', 0 ),
+				array( 'https://api.emailoctopus.com/lists?starting_after=a%2B%2F%3D2', 0 ),
 			),
 			$seen
 		);
@@ -457,19 +564,40 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Field_Mapping_Test extends WP_UnitT
 	/**
 	 * Sign up one address with the stored profile.
 	 *
+	 * @param array<string,mixed> $all_values Submitted values.
 	 * @return array{outcome:string}|WP_Error Result.
 	 */
-	private function subscribe() {
-		return ( new EmailOctopusSubscriber( IntegrationResolver::get_profile( self::PROFILE_ID ) ) )->subscribe( 'ada@example.com' );
+	private function subscribe( $all_values = array() ) {
+		return ( new EmailOctopusSubscriber( IntegrationResolver::get_profile( self::PROFILE_ID ) ) )->subscribe( 'ada@example.com', $all_values );
+	}
+
+	/**
+	 * List fields that don't hold text.
+	 *
+	 * @return list<array<string,mixed>>
+	 */
+	private function typed_fields() {
+		return array(
+			array(
+				'tag'  => 'Pets',
+				'type' => 'number',
+			),
+			array(
+				'tag'     => 'Topics',
+				'type'    => 'choice_multiple',
+				'choices' => array( 'Music', 'Film' ),
+			),
+		);
 	}
 
 	/**
 	 * Store one canonical profile.
 	 *
-	 * @param string $list_id EmailOctopus list ID.
+	 * @param string       $list_id EmailOctopus list ID.
+	 * @param list<string> $tags EmailOctopus tags, each matched to the form field with the same name.
 	 * @return void
 	 */
-	private function store_profile( $list_id ) {
+	private function store_profile( $list_id, $tags = array() ) {
 		$profile                = Settings::get_profile_defaults();
 		$profile['revision']    = 1;
 		$profile['label']       = 'Provider profile';
@@ -477,6 +605,13 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Field_Mapping_Test extends WP_UnitT
 			'type' => 'list',
 			'id'   => $list_id,
 		);
+
+		foreach ( $tags as $tag ) {
+			$profile['field_map'][ $tag ] = array(
+				'source'    => strtolower( $tag ),
+				'transform' => 'as_is',
+			);
+		}
 
 		update_option(
 			Settings::OPTION_NAME,

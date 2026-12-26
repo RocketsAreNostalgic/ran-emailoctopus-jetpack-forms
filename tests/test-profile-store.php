@@ -149,6 +149,31 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Store_Test extends WP_UnitTestCase 
 	}
 
 	/**
+	 * A list is the only kind of destination.
+	 *
+	 * @return void
+	 */
+	public function test_saved_form_destination_is_not_usable() {
+		$this->use_uuid_sequence( array( '3c00b5af-44af-45bc-92cc-e759c650fd63' ) );
+		$profile_id = Settings::create_profile( $this->stage_one( 'Form profile', array( 9 ), 'form', 'website-form' ) );
+		$store      = Settings::get_store();
+		$this->assertSame(
+			array(
+				'type' => '',
+				'id'   => '',
+			),
+			$store['profiles'][ $profile_id ]['destination']
+		);
+
+		$store['profiles'][ $profile_id ]['destination'] = array(
+			'type' => 'form',
+			'id'   => 'website-form',
+		);
+		update_option( Settings::OPTION_NAME, $store, false );
+		$this->assertWPError( Settings::get_store() );
+	}
+
+	/**
 	 * Interleaved profile updates preserve unrelated profiles and sections.
 	 *
 	 * @return void

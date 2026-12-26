@@ -5,7 +5,7 @@ msgstr ""
 "X-Release-Please-Start: x-release-please-start-version\n"
 "Project-Id-Version: RAN EmailOctopus for Jetpack Forms 2.3.4\n"
 "X-Release-Please-End: x-release-please-end\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wt-eo-v2\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/ran-emailoctopus-jetpack-forms\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -529,7 +529,7 @@ msgstr ""
 msgid "EmailOctopus did not say whether this list asks people to confirm by email."
 msgstr ""
 
-#: includes/EmailOctopusSubscriber.php:93
+#: includes/EmailOctopusSubscriber.php:99
 msgid "EmailOctopus returned an unknown contact status."
 msgstr ""
 

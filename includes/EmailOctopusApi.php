@@ -198,7 +198,7 @@ final class EmailOctopusApi {
 			return new \WP_Error( 'ran_emailoctopus_jetpack_forms_emailoctopus_invalid_api_key', __( 'EmailOctopus did not accept the API key. If EmailOctopus labels your key "legacy", create a new one there, then save it in the EmailOctopus plugin.', 'ran-emailoctopus-jetpack-forms' ), $data );
 		}
 
-		if ( 404 === $status ) {
+		if ( 403 === $status || 404 === $status ) {
 			return new \WP_Error( 'ran_emailoctopus_jetpack_forms_emailoctopus_not_found', __( 'EmailOctopus could not find this list. It may have been deleted, or belong to another account.', 'ran-emailoctopus-jetpack-forms' ), $data );
 		}
 

@@ -152,7 +152,7 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 			'profile'          => array(
 				'label'             => 'Renamed',
 				'form_ids'          => array( $form_id ),
-				'destination_value' => 'form:form-two',
+				'destination_value' => 'list:list-two',
 			),
 		);
 		$_REQUEST   = $_POST; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Test request mirrors the nonce-protected POST.
