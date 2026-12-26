@@ -12,7 +12,7 @@ When it's on, each new GitHub release is also sent to WordPress.org. The workflo
 
 The first submission to WordPress.org is made by hand, with the ZIP from a GitHub release. Do the rest only after WordPress.org has approved the plugin and given it a slug.
 
-1. Add `WORDPRESS_ORG_USERNAME` and `WORDPRESS_ORG_PASSWORD` to the protected `wordpress-org` environment on GitHub, and nowhere else.
+1. On GitHub, create an environment named `wordpress-org` that needs a reviewer's approval and only accepts the `main` branch. Add `WORDPRESS_ORG_USERNAME` and `WORDPRESS_ORG_PASSWORD` to it, and nowhere else.
 2. In `deployment.json`, set `wordpressOrgSlug` to the approved slug and `enabled` to `true`.
 3. Set `syncListingAssets` to `true` only if the artwork should be sent too.
 4. Merge the change through a reviewed pull request. It applies from the next release.

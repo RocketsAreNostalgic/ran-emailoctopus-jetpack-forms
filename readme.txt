@@ -138,7 +138,7 @@ The EmailOctopus and Jetpack logos are adapted from those companies' official Wo
 = 2.4.0 =
 * A ticked signup box now works on sites that aren't in English. Before, people who ticked it there may not have been added.
 * Fields are no longer missed because their label has a comma or other punctuation in it.
-* If the label of a field you chose contains &, < or >, choose that field again in the settings after you update. Until you do, that form won't add anyone to your list.
+* If the label of a field you chose contains &, < or >, check that the field is still chosen in the settings after you update. If it isn't, that form won't add anyone to your list until you choose it again.
 * The list of profiles shows the names of your forms and lists, and an EmailOctopus form or list without a name appears as "Untitled".
 * Deleting the plugin now removes its settings, and its notes about who signed up, on every site if you use a network.
 * The settings page has a new header.
@@ -149,4 +149,4 @@ See the [full history on GitHub](https://github.com/RocketsAreNostalgic/ran-emai
 == Upgrade Notice ==
 
 = 2.4.0 =
-If the label of a field you chose contains &, < or >, choose that field again in the settings after you update, or that form won't add anyone to your list.
+If the label of a field you chose contains &, < or >, check that the field is still chosen in the settings after you update. If it isn't, that form won't add anyone to your list.
