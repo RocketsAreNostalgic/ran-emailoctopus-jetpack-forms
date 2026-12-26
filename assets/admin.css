@@ -1,3 +1,56 @@
+/*
+ * Settings screen: the header's colors and spacing, then the Overview and Settings tabs.
+ *
+ * Loads after assets/ran-admin-shell.css, which lays out the header.
+ * Forced colors keep the rules in that file. The logo is dark, so there it gets
+ * its rose background back, or it would disappear on a black page.
+ */
+
+@media (forced-colors: none) {
+	/* stylelint-disable-next-line rule-empty-line-before -- Prettier removes the empty line. */
+	.ran-admin-shell {
+		--ran-admin-shell-surface: #e8b1ac;
+		--ran-admin-shell-text: #3b2322;
+		--ran-admin-shell-muted: #533735;
+		--ran-admin-shell-nav-divider: rgb(59 35 34 / 18%);
+		--ran-admin-shell-nav-indicator: #3b2322;
+		--ran-admin-shell-nav-hover-indicator: #533735;
+		--ran-admin-shell-hover: rgb(59 35 34 / 8%);
+		--ran-admin-shell-focus: #3b2322;
+		color-scheme: light;
+	}
+}
+
+@media (forced-colors: active) {
+	/* stylelint-disable-next-line rule-empty-line-before -- Prettier removes the empty line. */
+	.ran-admin-shell__logo,
+	.ran-emailoctopus-overview__mark {
+		background: #e8b1ac;
+		forced-color-adjust: none;
+	}
+}
+
+/* More room than the shared header has by default. */
+.ran-admin-shell__inner {
+	padding-block: 20px;
+}
+
+.ran-admin-shell__logo {
+	block-size: 40px;
+	inline-size: 40px;
+}
+
+/* Kept at its own size and above the tabs: filling a wide header would enlarge the drawing and cut it off. */
+.ran-admin-shell__background {
+	object-fit: none;
+	object-position: right top;
+}
+
+/* The drawing fades out toward the title, which is on the right in these languages. */
+.rtl .ran-admin-shell__background {
+	transform: scaleX(-1);
+}
+
 .ran-emailoctopus-jetpack-forms-footer {
 	margin-block: 20px;
 	margin-inline: 0;
@@ -70,7 +123,6 @@
 }
 
 .ran-emailoctopus-overview__panel > :first-child,
-.ran-emailoctopus-overview__header h2,
 .ran-emailoctopus-overview__resource-group h3 {
 	margin-top: 0;
 }
@@ -80,45 +132,38 @@
 	margin-bottom: 0;
 }
 
-.ran-emailoctopus-overview__brands {
+.ran-emailoctopus-overview__header {
 	align-items: center;
-	display: flex;
-	flex-wrap: wrap;
-	gap: 16px;
-	margin-bottom: 20px;
-}
-
-.ran-emailoctopus-overview__emailoctopus-brand {
-	align-items: center;
-	display: flex;
-	gap: 10px;
-}
-
-.ran-emailoctopus-overview__jetpack-brand {
-	align-items: center;
+	border-block-end: 1px solid #dcdcde;
 	display: flex;
 	gap: 16px;
+	margin-block-end: 18px;
+	padding-block-end: 18px;
 }
 
-.ran-emailoctopus-overview__emailoctopus-logo,
-.ran-emailoctopus-overview__jetpack-logo {
-	display: block;
-	height: auto;
-	max-width: 100%;
+.ran-emailoctopus-overview__mark {
+	align-items: center;
+	background: #e8b1ac;
+	block-size: 48px;
+	border-radius: 2px;
+	display: flex;
+	flex: 0 0 auto;
+	inline-size: 48px;
+	justify-content: center;
 }
 
-.ran-emailoctopus-overview__emailoctopus-name {
-	color: #6e54d7;
-	font-size: 28px;
-	font-weight: 700;
-	letter-spacing: -0.04em;
+.ran-emailoctopus-overview__heading {
+	min-inline-size: 0;
 }
 
-.ran-emailoctopus-overview__plus {
-	color: #646970;
-	font-size: 24px;
+.ran-emailoctopus-overview__integration {
+	color: #7a3e3a;
 	font-weight: 600;
-	line-height: 1;
+	margin: 0 0 4px;
+}
+
+.ran-emailoctopus-overview__heading h2 {
+	margin: 0;
 }
 
 .ran-emailoctopus-overview__resources {

@@ -98,5 +98,3 @@ You're responsible for your own EmailOctopus and Jetpack accounts, and for telli
 ## License
 
 Licensed under [GPL-2.0-or-later](LICENSE). The license doesn't cover the Rockets Are Nostalgic™ name and logos, which are our trademarks. This project is independent, and isn't affiliated with or endorsed by WordPress, EmailOctopus or Automattic.
-
-The EmailOctopus and Jetpack logos are adapted from those companies' official WordPress plugins and belong to them.

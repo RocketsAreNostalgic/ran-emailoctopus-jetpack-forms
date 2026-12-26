@@ -408,10 +408,10 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 			$this->assertSame( 1, substr_count( $markup, '<h1 ' ) );
 			$this->assertSame( 1, substr_count( $markup, 'aria-current="page"' ) );
 			$this->assertStringContainsString( 'RAN EmailOctopus for Jetpack Forms', $markup );
-			$this->assertStringContainsString( 'ran-admin-shell--inverse', $markup );
+			$this->assertStringNotContainsString( 'ran-admin-shell--inverse', $markup );
 			$this->assertSame( 1, substr_count( $markup, 'wp-header-end' ) );
-			$this->assertLessThan( strpos( $markup, 'class="ran-admin-shell ' ), strpos( $markup, 'wp-header-end' ) );
-			$this->assertStringContainsString( 'assets/ran-emailoctopus-mark.svg', $markup );
+			$this->assertLessThan( strpos( $markup, 'class="ran-admin-shell"' ), strpos( $markup, 'wp-header-end' ) );
+			$this->assertMatchesRegularExpression( '#assets/ran-emailoctopus-mark\.svg[^"]*" width="40" height="40" alt=""#', $markup );
 			$this->assertStringContainsString( '>Settings</a>', $markup );
 			$this->assertStringContainsString( '>Overview</a>', $markup );
 			$overview_position = strpos( $markup, '>Overview</a>' );
@@ -422,7 +422,7 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 			$this->assertStringContainsString( 'Copyright © ' . wp_date( 'Y' ), $markup );
 			$this->assertStringContainsString( 'href="https://github.com/RocketsAreNostalgic"', $markup );
 			$this->assertStringContainsString( '>Rockets Are Nostalgic</a>', $markup );
-			$this->assertStringNotContainsString( 'ran-admin-shell__background', $markup );
+			$this->assertMatchesRegularExpression( '#assets/ran-emailoctopus-header\.svg[^"]*" width="1200" height="84"#', $markup );
 			$this->assertStringNotContainsString( 'ran-admin-shell__actions', $markup );
 			$this->assertStringNotContainsString( '<style>', $markup );
 			$this->assertLessThan( strpos( $markup, '<div class="wrap' ), strpos( $markup, 'class="ran-admin-shell' ) );
@@ -452,9 +452,9 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		$this->assertSame( 1, substr_count( $markup, '<h1 ' ) );
 		$this->assertSame( 1, substr_count( $markup, 'aria-current="page"' ) );
 		$this->assertStringContainsString( 'EmailOctopus subscriptions for Jetpack Forms', $markup );
-		$this->assertStringContainsString( 'assets/emailoctopus-logo.svg', $markup );
-		$this->assertStringContainsString( 'assets/jetpack-logo.svg', $markup );
-		$this->assertStringContainsString( '>EmailOctopus</span>', $markup );
+		$this->assertStringContainsString( 'EmailOctopus + Jetpack Forms', $markup );
+		$this->assertMatchesRegularExpression( '#assets/ran-emailoctopus-mark\.svg[^"]*" width="32" height="32" alt=""#', $markup );
+		$this->assertDoesNotMatchRegularExpression( '#assets/(?!ran-emailoctopus-)[^"]+\.svg#', $markup );
 		$this->assertStringContainsString( 'https://jetpack.com/forms/', $markup );
 		$this->assertStringContainsString( 'https://help.emailoctopus.com/article/92-integrating-with-wordpress', $markup );
 		$this->assertStringContainsString( 'https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms/issues', $markup );

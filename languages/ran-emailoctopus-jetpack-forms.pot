@@ -36,7 +36,7 @@ msgstr ""
 
 #. Author of the plugin
 #: ran-emailoctopus-jetpack-forms.php
-#: includes/Admin.php:143
+#: includes/Admin.php:142
 msgid "Rockets Are Nostalgic"
 msgstr ""
 
@@ -46,7 +46,7 @@ msgid "https://github.com/RocketsAreNostalgic"
 msgstr ""
 
 #: includes/Admin.php:91
-#: includes/Admin.php:157
+#: includes/Admin.php:161
 msgid "Settings"
 msgstr ""
 
@@ -54,26 +54,25 @@ msgstr ""
 msgid "RAN GitHub"
 msgstr ""
 
-#: includes/Admin.php:149
+#: includes/Admin.php:153
 msgid "RAN EmailOctopus"
 msgstr ""
 
-#: includes/Admin.php:152
+#: includes/Admin.php:156
 msgid "Overview"
 msgstr ""
 
 #. translators: %s: current year.
-#: includes/Admin.php:190
+#: includes/Admin.php:194
 #, php-format
 msgid "Copyright © %s"
 msgstr ""
 
-#: includes/Admin.php:232
-#: includes/Admin.php:257
-msgid "EmailOctopus"
+#: includes/Admin.php:237
+msgid "EmailOctopus + Jetpack Forms"
 msgstr ""
 
-#: includes/Admin.php:239
+#: includes/Admin.php:238
 msgid "EmailOctopus subscriptions for Jetpack Forms"
 msgstr ""
 
@@ -100,6 +99,10 @@ msgstr ""
 
 #: includes/Admin.php:253
 msgid "Jetpack Form block support"
+msgstr ""
+
+#: includes/Admin.php:257
+msgid "EmailOctopus"
 msgstr ""
 
 #: includes/Admin.php:259
