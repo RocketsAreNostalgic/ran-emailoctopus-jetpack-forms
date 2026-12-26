@@ -34,6 +34,8 @@ if ( ! class_exists( Feedback::class ) ) {
 		private $post_id;
 
 		/**
+		 * Build a feedback record.
+		 *
 		 * @param int $post_id Feedback post ID.
 		 */
 		private function __construct( $post_id ) {
@@ -41,6 +43,8 @@ if ( ! class_exists( Feedback::class ) ) {
 		}
 
 		/**
+		 * Load a feedback record.
+		 *
 		 * @param int $post_id Feedback post ID.
 		 * @return self
 		 */
@@ -49,14 +53,18 @@ if ( ! class_exists( Feedback::class ) ) {
 		}
 
 		/**
-		 * @return int
+		 * Get the saved form the submission came from.
+		 *
+		 * @return int Form ID, or 0 if the test set none.
 		 */
 		public function get_form_id() {
 			return (int) ( self::$form_ids[ $this->post_id ] ?? 0 );
 		}
 
 		/**
-		 * @return array<int,object>
+		 * Get the submitted fields.
+		 *
+		 * @return array<int,object> Fields, each with a key and a type.
 		 */
 		public function get_fields() {
 			$fields = array();
@@ -78,6 +86,8 @@ if ( ! class_exists( Feedback::class ) ) {
 					private $type;
 
 					/**
+					 * Build a submitted field.
+					 *
 					 * @param string $key  Submitted key.
 					 * @param string $type Field type.
 					 */
@@ -87,6 +97,8 @@ if ( ! class_exists( Feedback::class ) ) {
 					}
 
 					/**
+					 * Get the submitted key.
+					 *
 					 * @return string
 					 */
 					public function get_key() {
@@ -94,6 +106,8 @@ if ( ! class_exists( Feedback::class ) ) {
 					}
 
 					/**
+					 * Get the field type.
+					 *
 					 * @return string
 					 */
 					public function get_type() {

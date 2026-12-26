@@ -12,21 +12,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Resolves immutable profile and saved-form ownership explicitly.
+ * Finds the profile that owns a form, and decides whether it may act on it.
  */
 final class IntegrationResolver {
 	/**
-	 * Jetpack class exposing authoritative feedback form identity.
+	 * Jetpack class that records which saved form a submission came from.
 	 */
 	const FEEDBACK_CLASS = '\\Automattic\\Jetpack\\Forms\\ContactForm\\Feedback';
 
 	/**
-	 * Resolve one profile by immutable UUID.
+	 * Load one profile, with the settings that filters leave in effect.
 	 *
 	 * @param string $profile_id Immutable profile UUID.
-	 * @return IntegrationProfile|null
+	 * @return IntegrationProfile|null Profile, or null if it doesn't exist or isn't valid.
 	 */
-	public static function get_profile( $profile_id ) {
+	public static function get_profile( $profile_id ): ?IntegrationProfile {
 		$profile_id = strtolower( (string) $profile_id );
 		$stored     = Settings::get_profile( $profile_id );
 
@@ -38,11 +38,11 @@ final class IntegrationResolver {
 	}
 
 	/**
-	 * Get all structurally valid profiles.
+	 * Load every valid profile.
 	 *
-	 * @return array<string,IntegrationProfile>
+	 * @return array<string,IntegrationProfile> Profiles keyed by UUID. Empty if the saved settings aren't valid.
 	 */
-	public static function get_profiles() {
+	public static function get_profiles(): array {
 		$resolved = array();
 
 		foreach ( Settings::get_profiles() as $profile_id => $stored ) {
@@ -57,26 +57,27 @@ final class IntegrationResolver {
 	}
 
 	/**
-	 * Resolve the sole owner of one form.
+	 * Find the one profile that owns a form.
 	 *
-	 * Duplicate corrupt ownership fails closed for this form only.
+	 * If damaged settings give a form two owners, neither is used, so nobody is added to
+	 * the wrong list. Other forms aren't affected.
 	 *
 	 * @param int $form_id Saved Jetpack form ID.
-	 * @return IntegrationProfile|null
+	 * @return IntegrationProfile|null Owner, or null if the form has none or more than one.
 	 */
-	public static function get_profile_for_form_id( $form_id ) {
+	public static function get_profile_for_form_id( $form_id ): ?IntegrationProfile {
 		$owners = self::get_profile_ids_for_form_id( $form_id );
 
 		return 1 === count( $owners ) ? self::get_profile( $owners[0] ) : null;
 	}
 
 	/**
-	 * Get every stored owner for diagnostics and conflict detection.
+	 * Get every profile that claims a form, so that a conflict can be found and reported.
 	 *
 	 * @param int $form_id Saved Jetpack form ID.
-	 * @return array<int,string>
+	 * @return list<string> Profile UUIDs.
 	 */
-	public static function get_profile_ids_for_form_id( $form_id ) {
+	public static function get_profile_ids_for_form_id( $form_id ): array {
 		$form_id = absint( $form_id );
 		$owners  = array();
 
@@ -94,47 +95,49 @@ final class IntegrationResolver {
 	}
 
 	/**
-	 * Whether Jetpack exposes authoritative saved-form feedback identity.
+	 * Whether this version of Jetpack records which saved form a submission came from.
 	 *
-	 * @return bool
+	 * Without that record a submission can't be matched to a profile, so the plugin does nothing.
+	 *
+	 * @return bool True if Jetpack can identify the form.
 	 */
-	public static function supports_portable_forms() {
+	public static function supports_portable_forms(): bool {
 		return class_exists( self::FEEDBACK_CLASS ) && method_exists( self::FEEDBACK_CLASS, 'get_form_id' ); // @phpstan-ignore function.alreadyNarrowedType (Analysis sees the test double. Older Jetpack versions lack this method.)
 	}
 
 	/**
-	 * Alias for the authoritative identity capability.
+	 * Another name for supports_portable_forms().
 	 *
-	 * @return bool
+	 * @return bool True if Jetpack can identify the form.
 	 */
-	public static function has_portable_capability() {
+	public static function has_portable_capability(): bool {
 		return self::supports_portable_forms();
 	}
 
 	/**
-	 * Whether at least one profile form is currently routable.
+	 * Whether at least one form is ready to be handled by its profile.
 	 *
-	 * @return bool
+	 * @return bool True if a form is ready.
 	 */
-	public static function is_portable_available() {
+	public static function is_portable_available(): bool {
 		return '' === self::get_portability_reason();
 	}
 
 	/**
-	 * Alias describing active profile routing.
+	 * Another name for is_portable_available().
 	 *
-	 * @return bool
+	 * @return bool True if a form is ready.
 	 */
-	public static function is_portable() {
+	public static function is_portable(): bool {
 		return self::is_portable_available();
 	}
 
 	/**
-	 * Explain why no configured profile form is routable.
+	 * Explain why no form is ready to be handled by its profile.
 	 *
-	 * @return string Empty when at least one form is routable.
+	 * @return string Reason code from the last form checked, or an empty string if a form is ready.
 	 */
-	public static function get_portability_reason() {
+	public static function get_portability_reason(): string {
 		if ( ! self::supports_portable_forms() ) {
 			return 'feedback_identity_unavailable';
 		}
@@ -167,13 +170,16 @@ final class IntegrationResolver {
 	}
 
 	/**
-	 * Get one form's profile-aware routing reason.
+	 * Explain why a form can't be handled by its profile.
 	 *
-	 * @param int    $form_id    Saved Jetpack form ID.
-	 * @param string $profile_id Optional expected owner UUID.
-	 * @return string Empty when routing is eligible.
+	 * Everything that acts on a submission relies on this check. It covers who owns the form,
+	 * the success page, and whether the form is published and has exactly one form block.
+	 *
+	 * @param int    $form_id Saved Jetpack form ID.
+	 * @param string $profile_id Profile expected to own the form. Leave empty to accept any owner.
+	 * @return string Reason code, or an empty string if the form is ready.
 	 */
-	public static function get_target_form_reason( $form_id, $profile_id = '' ) {
+	public static function get_target_form_reason( $form_id, $profile_id = '' ): string {
 		$form_id = absint( $form_id );
 		$owners  = self::get_profile_ids_for_form_id( $form_id );
 
@@ -233,24 +239,27 @@ final class IntegrationResolver {
 	}
 
 	/**
-	 * Whether one profile-owned form can receive signed routing.
+	 * Whether a form is ready to be handled by its profile.
 	 *
-	 * @param int    $form_id    Saved form ID.
-	 * @param string $profile_id Optional expected profile UUID.
-	 * @return bool
+	 * @param int    $form_id Saved Jetpack form ID.
+	 * @param string $profile_id Profile expected to own the form. Leave empty to accept any owner.
+	 * @return bool True if the form is ready.
 	 */
-	public static function is_routing_eligible_form_id( $form_id, $profile_id = '' ) {
+	public static function is_routing_eligible_form_id( $form_id, $profile_id = '' ): bool {
 		return '' === self::get_target_form_reason( $form_id, $profile_id );
 	}
 
 	/**
-	 * Whether one routed form has all profile mapping sources.
+	 * Whether a form can send signups to EmailOctopus.
 	 *
-	 * @param int    $form_id    Saved form ID.
-	 * @param string $profile_id Optional expected profile UUID.
-	 * @return bool
+	 * The form must be ready, its profile must have a destination, and every field the profile
+	 * uses must be on the form. This says nothing about whether a visitor agreed to sign up.
+	 *
+	 * @param int    $form_id Saved Jetpack form ID.
+	 * @param string $profile_id Profile expected to own the form. Leave empty to use the owner.
+	 * @return bool True if signups can be sent.
 	 */
-	public static function is_subscription_eligible_form_id( $form_id, $profile_id = '' ) {
+	public static function is_subscription_eligible_form_id( $form_id, $profile_id = '' ): bool {
 		$profile = '' === $profile_id ? self::get_profile_for_form_id( $form_id ) : self::get_profile( $profile_id );
 
 		if ( null === $profile || ! self::is_routing_eligible_form_id( $form_id, $profile->get_id() ) ) {
@@ -269,13 +278,13 @@ final class IntegrationResolver {
 	}
 
 	/**
-	 * Build the six-filter runtime configuration for one immutable profile.
+	 * Work out the settings to act on, by running the plugin's six filters on the saved profile.
 	 *
-	 * @param string              $profile_id Immutable profile UUID.
-	 * @param array<string,mixed> $stored     Canonical profile.
-	 * @return array<string,mixed>
+	 * @param string              $profile_id Immutable profile UUID, passed to each filter.
+	 * @param array<string,mixed> $stored Profile as saved.
+	 * @return array{destination:array{type:string,id:string},success_page_id:int,success_url:string,emailoctopus_form_id:string,emailoctopus_list_id:string,emailoctopus_email_source:string,emailoctopus_field_map:array<mixed>,newsletter_source:string,emailoctopus_pending_message:string,emailoctopus_subscribed_message:string,emailoctopus_existing_message:string,emailoctopus_failure_message:string} Effective settings.
 	 */
-	private static function get_effective_configuration( $profile_id, $stored ) {
+	private static function get_effective_configuration( string $profile_id, array $stored ): array {
 		$destination = is_array( $stored['destination'] ?? null ) ? $stored['destination'] : array();
 		$type        = (string) ( $destination['type'] ?? '' );
 		$id          = (string) ( $destination['id'] ?? '' );

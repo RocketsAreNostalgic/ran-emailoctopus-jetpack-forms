@@ -13,13 +13,25 @@ use RAN\EmailOctopusJetpackForms\Settings;
  * Prove server-rendered profile edits remain isolated and conflict safe.
  */
 class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_UnitTestCase {
-	/** @var int */
+	/**
+	 * Administrator who makes each change.
+	 *
+	 * @var int
+	 */
 	private $admin_id;
 
-	/** @var array<int,string> */
+	/**
+	 * Addresses the page tried to redirect to.
+	 *
+	 * @var array<int,string>
+	 */
 	private $redirects = array();
 
-	/** Reset settings, request and user state. */
+	/**
+	 * Reset settings, request and user state.
+	 *
+	 * @return void
+	 */
 	public function set_up() {
 		parent::set_up();
 		wp_dequeue_style( Admin::SHELL_STYLE_HANDLE );
@@ -40,7 +52,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		add_filter( 'wp_redirect', array( $this, 'capture_redirect' ) );
 	}
 
-	/** Reset globals and filters. */
+	/**
+	 * Reset globals and filters.
+	 *
+	 * @return void
+	 */
 	public function tear_down() {
 		wp_dequeue_style( Admin::SHELL_STYLE_HANDLE );
 		wp_deregister_style( Admin::SHELL_STYLE_HANDLE );
@@ -54,13 +70,22 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		parent::tear_down();
 	}
 
-	/** Capture redirects without changing their destination. */
+	/**
+	 * Capture redirects without following them.
+	 *
+	 * @param string $location Redirect address.
+	 * @return bool Always false, which stops the redirect.
+	 */
 	public function capture_redirect( $location ) {
 		$this->redirects[] = $location;
 		return false;
 	}
 
-	/** A create POST establishes only the submitted stage-one values. */
+	/**
+	 * A create POST establishes only the submitted stage-one values.
+	 *
+	 * @return void
+	 */
 	public function test_create_handler_builds_one_incomplete_profile() {
 		$form_id = $this->create_saved_form();
 		$this->use_uuid_sequence( array( '10000000-0000-4000-8000-000000000001' ) );
@@ -90,7 +115,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		$this->assertStringContainsString( 'notice=created', end( $this->redirects ) );
 	}
 
-	/** Stage one preserves every behaviour value already saved in the profile. */
+	/**
+	 * Stage one preserves every behaviour value already saved in the profile.
+	 *
+	 * @return void
+	 */
 	public function test_identity_handler_preserves_behaviour_section() {
 		$form_id    = $this->create_saved_form();
 		$success_id = self::factory()->post->create(
@@ -146,7 +175,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		$this->assertSame( $this->messages( 'kept' ), $profile['messages'] );
 	}
 
-	/** A stale same-profile tab writes nothing and preserves submitted editor values. */
+	/**
+	 * A stale same-profile tab writes nothing and preserves submitted editor values.
+	 *
+	 * @return void
+	 */
 	public function test_stale_identity_handler_rejects_entire_save_and_retains_input() {
 		$form_id    = $this->create_saved_form();
 		$profile_id = $this->create_profile( 'Current', array( $form_id ) );
@@ -188,7 +221,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		$this->assertStringContainsString( 'This profile changed after the editor was opened.', $markup );
 	}
 
-	/** Duplicate assignments are rejected without mutating either profile. */
+	/**
+	 * Duplicate assignments are rejected without mutating either profile.
+	 *
+	 * @return void
+	 */
 	public function test_duplicate_form_assignment_is_rejected_without_mutation() {
 		$form_id  = $this->create_saved_form();
 		$first    = $this->create_profile( 'First', array( $form_id ) );
@@ -215,7 +252,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		);
 	}
 
-	/** Text added to the address never appears in the error notice. */
+	/**
+	 * Text added to the address never appears in the error notice.
+	 *
+	 * @return void
+	 */
 	public function test_error_notice_ignores_text_in_the_address() {
 		$address = array(
 			'page'    => Admin::PAGE_SLUG,
@@ -231,13 +272,21 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		}
 	}
 
-	/** Success messages stay below the header with the page they belong to. */
+	/**
+	 * Success messages stay below the header with the page they belong to.
+	 *
+	 * @return void
+	 */
 	public function test_success_notice_is_inline() {
 		$markup = $this->render_view( array( 'notice' => 'deleted' ) );
 		$this->assertStringContainsString( '<div class="notice notice-success is-dismissible inline"><p>Profile deleted.', $markup );
 	}
 
-	/** One administrator's saved error message is not shown to another. */
+	/**
+	 * One administrator's saved error message is not shown to another.
+	 *
+	 * @return void
+	 */
 	public function test_error_message_belongs_to_the_user_who_caused_it() {
 		$_POST    = array(
 			'_wpnonce' => wp_create_nonce( 'ran_emailoctopus_jetpack_forms_create_profile' ),
@@ -254,7 +303,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		$this->assertStringContainsString( 'Enter a profile name before saving.', $this->render_redirect( $redirect ) );
 	}
 
-	/** The index is local-only and never requests EmailOctopus resources. */
+	/**
+	 * The index is local-only and never requests EmailOctopus resources.
+	 *
+	 * @return void
+	 */
 	public function test_index_performs_no_remote_calls_and_uses_admin_post_forms() {
 		$this->create_profile( 'Index profile', array( $this->create_saved_form() ) );
 		$request_count = 0;
@@ -278,7 +331,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		$this->assertStringNotContainsString( 'action="options.php"', $markup );
 	}
 
-	/** The index names forms and destinations, using names seen when a profile was opened. */
+	/**
+	 * The index names forms and destinations, using names seen when a profile was opened.
+	 *
+	 * @return void
+	 */
 	public function test_index_shows_names_learned_from_earlier_responses() {
 		$form_id  = $this->create_saved_form( 'Newsletter signup' );
 		$gone_id  = $this->create_saved_form( 'Old signup' );
@@ -348,7 +405,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		$this->assertStringContainsString( '<td>List: Monthly news</td>', $markup );
 	}
 
-	/** Every existing server-routed view remains inside the Settings shell tab. */
+	/**
+	 * Every existing server-routed view remains inside the Settings shell tab.
+	 *
+	 * @return void
+	 */
 	public function test_settings_views_render_one_shared_shell_heading() {
 		$profile_id = $this->create_profile( 'Shell profile', array() );
 		$views      = array(
@@ -404,7 +465,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		}
 	}
 
-	/** Overview is the local, read-only landing page and owns product documentation links. */
+	/**
+	 * Overview is the local, read-only landing page and owns product documentation links.
+	 *
+	 * @return void
+	 */
 	public function test_overview_is_the_default_landing_page_and_omits_profile_controls() {
 		$request_count = 0;
 		$http_mock     = static function () use ( &$request_count ) {
@@ -433,7 +498,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		$this->assertStringNotContainsString( 'ran_emailoctopus_jetpack_forms_run_health_check', $markup );
 	}
 
-	/** The plugin-list Settings action opens the Settings tab, not the Overview landing page. */
+	/**
+	 * The plugin-list Settings action opens the Settings tab, not the Overview landing page.
+	 *
+	 * @return void
+	 */
 	public function test_plugin_list_settings_action_opens_settings_tab() {
 		$links = Admin::plugin_action_links( array() );
 
@@ -442,7 +511,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		$this->assertStringContainsString( '>Settings</a>', $links[0] );
 	}
 
-	/** Shell and consumer CSS enqueue together only on the exact plugin screen. */
+	/**
+	 * Shell and consumer CSS enqueue together only on the exact plugin screen.
+	 *
+	 * @return void
+	 */
 	public function test_admin_styles_enqueue_only_on_exact_settings_screen() {
 		Admin::enqueue_assets( 'dashboard' );
 		$this->assertFalse( wp_style_is( Admin::SHELL_STYLE_HANDLE, 'enqueued' ) );
@@ -456,7 +529,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		$this->assertSame( array( Admin::SHELL_STYLE_HANDLE ), $styles->registered[ Admin::ADMIN_STYLE_HANDLE ]->deps );
 	}
 
-	/** Unknown tabs normalize to the Overview landing tab. */
+	/**
+	 * Unknown tabs normalize to the Overview landing tab.
+	 *
+	 * @return void
+	 */
 	public function test_unknown_tab_falls_back_to_overview() {
 		$_GET = array(
 			'page' => Admin::PAGE_SLUG,
@@ -473,7 +550,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		$this->assertSame( 1, substr_count( $markup, 'aria-current="page"' ) );
 	}
 
-	/** Legacy server-side settings views remain routable when their tab parameter is absent. */
+	/**
+	 * Legacy server-side settings views remain routable when their tab parameter is absent.
+	 *
+	 * @return void
+	 */
 	public function test_legacy_settings_views_without_tab_remain_in_settings() {
 		$profile_id = $this->create_profile( 'Legacy route profile', array() );
 		$views      = array(
@@ -503,7 +584,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		}
 	}
 
-	/** A missing tab only maps recognized legacy settings views away from Overview. */
+	/**
+	 * A missing tab only maps recognized legacy settings views away from Overview.
+	 *
+	 * @return void
+	 */
 	public function test_bare_and_unknown_views_without_tab_land_on_overview() {
 		foreach ( array( array(), array( 'view' => 'unknown' ) ) as $view ) {
 			$_GET = array_merge( array( 'page' => Admin::PAGE_SLUG ), $view );
@@ -516,7 +601,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		}
 	}
 
-	/** An explicit Overview tab remains the landing page even with a legacy settings view. */
+	/**
+	 * An explicit Overview tab remains the landing page even with a legacy settings view.
+	 *
+	 * @return void
+	 */
 	public function test_explicit_overview_tab_overrides_legacy_settings_view() {
 		$_GET = array(
 			'page' => Admin::PAGE_SLUG,
@@ -532,7 +621,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		$this->assertStringNotContainsString( 'Create integration profile', $markup );
 	}
 
-	/** Create and edit views provide a route back to the integrations index. */
+	/**
+	 * Create and edit views provide a route back to the integrations index.
+	 *
+	 * @return void
+	 */
 	public function test_identity_editor_links_back_to_integrations_index() {
 		$profile_id = $this->create_profile( 'Existing profile', array() );
 		$expected   = esc_url(
@@ -569,7 +662,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		}
 	}
 
-	/** The delete confirmation renders from the current profile configuration. */
+	/**
+	 * The delete confirmation renders from the current profile configuration.
+	 *
+	 * @return void
+	 */
 	public function test_delete_confirmation_renders_profile_summary() {
 		$form_id = $this->create_saved_form();
 		$id      = $this->create_profile( 'Delete me', array( $form_id ), 'form', 'form-to-delete' );
@@ -590,7 +687,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		$this->assertStringContainsString( 'ran_emailoctopus_jetpack_forms_delete_profile', $markup );
 	}
 
-	/** Assigned and unavailable form rows remain explicit and removable. */
+	/**
+	 * Assigned and unavailable form rows remain explicit and removable.
+	 *
+	 * @return void
+	 */
 	public function test_identity_editor_disables_foreign_forms_and_shows_unavailable_selection() {
 		$owned_form = $this->create_saved_form( 'Owned form' );
 		$this->create_profile( 'Owner', array( $owned_form ) );
@@ -610,7 +711,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		$this->assertStringContainsString( 'Unavailable selected form #999999', $markup );
 	}
 
-	/** Saved-form choices identify the current page and draft post placements. */
+	/**
+	 * Saved-form choices identify the current page and draft post placements.
+	 *
+	 * @return void
+	 */
 	public function test_identity_editor_shows_saved_form_placement_context() {
 		$form_id        = $this->create_saved_form( 'Contact form' );
 		$unused_form_id = $this->create_saved_form( 'Unused form' );
@@ -648,7 +753,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		$this->assertStringContainsString( 'not currently used in published, scheduled, private, pending, or draft content.', $markup );
 	}
 
-	/** Step-two source choices use only the persisted common field intersection. */
+	/**
+	 * Step-two source choices use only the persisted common field intersection.
+	 *
+	 * @return void
+	 */
 	public function test_behaviour_editor_uses_persisted_common_fields() {
 		$first  = $this->create_saved_form( 'First', true );
 		$second = $this->create_saved_form( 'Second', false );
@@ -682,7 +791,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		$this->assertStringNotContainsString( 'value="extra"', $markup );
 	}
 
-	/** A form or list without a name in EmailOctopus is still labelled. */
+	/**
+	 * A form or list without a name in EmailOctopus is still labelled.
+	 *
+	 * @return void
+	 */
 	public function test_unnamed_destinations_are_labelled_untitled() {
 		$id = $this->create_profile( 'Unnamed destination', array( $this->create_saved_form() ) );
 		update_option( 'emailoctopus_api_key', 'test-api-key' );
@@ -726,7 +839,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		$this->assertStringContainsString( 'List: Untitled (list-one)', $markup );
 	}
 
-	/** Provider failure keeps stored destination and mapping controls visible. */
+	/**
+	 * Provider failure keeps stored destination and mapping controls visible.
+	 *
+	 * @return void
+	 */
 	public function test_remote_failure_preserves_stored_destination_and_mapping_markup() {
 		$form_id = $this->create_saved_form();
 		$id      = $this->create_profile( 'Remote failure', array( $form_id ), 'form', 'stored-form' );
@@ -761,7 +878,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		$this->assertMatchesRegularExpression( '/<option[^>]*value="name"[^>]*selected|<option[^>]*selected[^>]*value="name"/', $markup );
 	}
 
-	/** Delete requires the exact current profile revision. */
+	/**
+	 * Delete requires the exact current profile revision.
+	 *
+	 * @return void
+	 */
 	public function test_stale_delete_writes_nothing() {
 		$id = $this->create_profile( 'Delete me', array() );
 		Settings::update_profile_stage_one(
@@ -788,14 +909,23 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		$this->assertStringContainsString( 'This profile changed after the editor was opened.', $this->render_redirect( end( $this->redirects ) ) );
 	}
 
-	/** Non-administrators cannot render the integration editor. */
+	/**
+	 * Non-administrators cannot render the integration editor.
+	 *
+	 * @return void
+	 */
 	public function test_page_requires_manage_options() {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
 		$this->expectException( WPDieException::class );
 		Admin::render_page();
 	}
 
-	/** Render the settings page at a redirected address. */
+	/**
+	 * Render the settings page at a redirected address.
+	 *
+	 * @param string $redirect Redirect address.
+	 * @return string Page markup.
+	 */
 	private function render_redirect( $redirect ) {
 		parse_str( (string) wp_parse_url( $redirect, PHP_URL_QUERY ), $query );
 		$_GET = $query;
@@ -804,7 +934,12 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		return ob_get_clean();
 	}
 
-	/** Render one Settings view. */
+	/**
+	 * Render one Settings view.
+	 *
+	 * @param array<string,string> $query Query arguments, such as the view.
+	 * @return string Page markup.
+	 */
 	private function render_view( $query ) {
 		$_GET = array_merge(
 			array(
@@ -818,14 +953,26 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		return (string) ob_get_clean();
 	}
 
-	/** Expire the one-minute EmailOctopus response cache. */
+	/**
+	 * Expire the one-minute EmailOctopus response cache.
+	 *
+	 * @return void
+	 */
 	private function clear_response_cache() {
 		foreach ( array( '/forms/form-one', '/lists/list-one' ) as $path ) {
 			delete_transient( 'ran_emailoctopus_jetpack_forms_emailoctopus_' . md5( add_query_arg( array( 'api_key' => 'test-api-key' ), EmailOctopusApi::API_BASE . $path ) ) );
 		}
 	}
 
-	/** Create one profile with a deterministic UUID. */
+	/**
+	 * Create one profile with a deterministic UUID.
+	 *
+	 * @param string         $label Profile name.
+	 * @param array<int,int> $forms Saved form IDs.
+	 * @param string         $type Destination type.
+	 * @param string         $destination_id Destination ID.
+	 * @return string|\WP_Error Profile UUID, or why it was refused.
+	 */
 	private function create_profile( $label, $forms, $type = 'list', $destination_id = 'list-id' ) {
 		$uuid = sprintf( '%08d-0000-4000-8000-%012d', count( Settings::get_profiles() ) + 1, count( Settings::get_profiles() ) + 1 );
 		$this->use_uuid_sequence( array( $uuid ) );
@@ -843,7 +990,12 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		return $result;
 	}
 
-	/** Create a deterministic UUID sequence. */
+	/**
+	 * Make new profiles use these UUIDs, in order.
+	 *
+	 * @param array<int,string> $uuids UUIDs.
+	 * @return void
+	 */
 	private function use_uuid_sequence( $uuids ) {
 		Settings::set_uuid_factory(
 			static function () use ( &$uuids ) {
@@ -852,7 +1004,13 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		);
 	}
 
-	/** Create one saved Jetpack form. */
+	/**
+	 * Create one saved Jetpack form.
+	 *
+	 * @param string $title Form title.
+	 * @param bool   $extra Whether to add a text field that other forms lack.
+	 * @return int Form ID.
+	 */
 	private function create_saved_form( $title = 'Saved form', $extra = false ) {
 		$extra_block = $extra ? '<!-- wp:jetpack/field-text --><div><!-- wp:jetpack/label {"label":"Extra"} /--></div><!-- /wp:jetpack/field-text -->' : '';
 		$fields      = '<!-- wp:jetpack/field-email --><div><!-- wp:jetpack/label {"label":"Email"} /--></div><!-- /wp:jetpack/field-email -->'
@@ -868,7 +1026,12 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Admin_Workflows_Test extends WP_Uni
 		);
 	}
 
-	/** Build all outcome messages. */
+	/**
+	 * Build a message for each signup result.
+	 *
+	 * @param string $prefix Text to start each message with.
+	 * @return array<string,string> Messages keyed by result.
+	 */
 	private function messages( $prefix ) {
 		return array(
 			'pending'    => $prefix . ' pending',

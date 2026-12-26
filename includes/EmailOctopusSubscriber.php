@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Subscribes opted-in contact form submitters to EmailOctopus.
+ * Adds people who agreed to it to a profile's EmailOctopus list.
  */
 final class EmailOctopusSubscriber {
 	/**
@@ -20,25 +20,28 @@ final class EmailOctopusSubscriber {
 	 *
 	 * @var IntegrationProfile
 	 */
-	private $profile;
+	private IntegrationProfile $profile;
 
 	/**
 	 * Create a subscriber for one integration profile.
 	 *
-	 * @param IntegrationProfile $profile Explicit integration profile.
+	 * @param IntegrationProfile $profile Profile that supplies the list and the field mappings.
 	 */
 	public function __construct( IntegrationProfile $profile ) {
 		$this->profile = $profile;
 	}
 
 	/**
-	 * Subscribe an email address to the newsletter list.
+	 * Add one email address to the profile's EmailOctopus list.
 	 *
-	 * @param string $email_address Email address.
-	 * @param array  $all_values    Submitted Jetpack values.
-	 * @return array{outcome:string}|\WP_Error
+	 * Callers must confirm consent first, because this method doesn't check it. An address
+	 * that is already on the list is reported as `existing`, not as an error.
+	 *
+	 * @param string                  $email_address Email address the visitor submitted.
+	 * @param array<int|string,mixed> $all_values Submitted Jetpack values, used to fill in mapped fields.
+	 * @return array{outcome:string}|\WP_Error Result `pending`, `subscribed` or `existing`, or why the signup failed.
 	 */
-	public function subscribe( $email_address, $all_values = array() ) {
+	public function subscribe( $email_address, $all_values = array() ): array|\WP_Error {
 		$email_address = sanitize_email( $email_address );
 
 		if ( ! is_email( $email_address ) ) {
@@ -115,18 +118,21 @@ final class EmailOctopusSubscriber {
 	}
 
 	/**
-	 * Get the EmailOctopus API key from the installed EmailOctopus plugin.
+	 * Get the API key saved by the official EmailOctopus plugin.
 	 *
-	 * @return string
+	 * @return string API key, or an empty string if there isn't one.
 	 */
-	private function get_api_key() {
+	private function get_api_key(): string {
 		return EmailOctopusApi::get_api_key();
 	}
 
 	/**
-	 * Resolve the EmailOctopus list ID.
+	 * Find the list to add people to.
 	 *
-	 * @return string
+	 * EmailOctopus only accepts signups by list, so a profile that uses a form needs that
+	 * form's list looked up first.
+	 *
+	 * @return string List ID, or an empty string if it can't be found.
 	 */
 	private function get_list_id() {
 		$configuration = $this->profile->get_configuration();
@@ -144,7 +150,7 @@ final class EmailOctopusSubscriber {
 
 		$form = EmailOctopusApi::get_form( $form_id );
 
-		if ( is_wp_error( $form ) || ! is_array( $form ) ) {
+		if ( is_wp_error( $form ) ) {
 			return '';
 		}
 

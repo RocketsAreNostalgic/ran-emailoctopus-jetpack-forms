@@ -12,11 +12,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Carries one subscription result through Jetpack's success redirect.
+ * Carries one signup result to the success page, and shows it there once.
  */
 final class SubmissionMessages {
 	/**
-	 * Shortcode used on the configured success page.
+	 * Shortcode that shows the signup result. Every profile's success page uses the same one.
 	 */
 	const SHORTCODE = 'ran_emailoctopus_jetpack_forms_subscription_message';
 
@@ -31,23 +31,26 @@ final class SubmissionMessages {
 	const RESULT_TRANSIENT_PREFIX = 'ran_emailoctopus_jetpack_forms_result_';
 
 	/**
-	 * Register visitor-facing result hooks.
+	 * Add the shortcode and the hooks that show a signup result.
 	 *
 	 * @return void
 	 */
-	public static function register() {
+	public static function register(): void {
 		add_shortcode( self::SHORTCODE, array( __CLASS__, 'render_shortcode' ) );
 		add_filter( 'render_block_core/shortcode', array( __CLASS__, 'render_shortcode_block' ), 10, 2 );
 		add_action( 'template_redirect', array( __CLASS__, 'disable_cache_for_result' ) );
 	}
 
 	/**
-	 * Add a one-time subscription result token to the success redirect.
+	 * Add a one-time token to the success page address, so the page can show the signup result.
 	 *
-	 * @param string $redirect   Redirect URL.
-	 * @param int    $post_id    Jetpack feedback post ID.
-	 * @param IntegrationProfile $profile Explicit integration profile.
-	 * @return string
+	 * The result is kept on the server for 10 minutes. The address holds only the token, and is
+	 * unchanged if there is no result to show.
+	 *
+	 * @param string             $redirect Success page address.
+	 * @param int                $post_id Jetpack feedback post ID.
+	 * @param IntegrationProfile $profile Profile that owns the form.
+	 * @return string Address, with the token if there is a result to show.
 	 */
 	public static function add_result_to_redirect( $redirect, $post_id, IntegrationProfile $profile ) {
 		$outcome = sanitize_key( (string) get_post_meta( $post_id, '_ran_emailoctopus_subscription_status', true ) );
@@ -71,11 +74,14 @@ final class SubmissionMessages {
 	}
 
 	/**
-	 * Render the one-time subscription result.
+	 * Show the signup result once, then forget it.
 	 *
-	 * @return string
+	 * Nothing is shown without a valid token, or on any page but the profile's success page. A
+	 * token opened on the wrong page is kept, so it still works on the right one.
+	 *
+	 * @return string Message markup, or an empty string.
 	 */
-	public static function render_shortcode() {
+	public static function render_shortcode(): string {
 		$token = self::get_request_token();
 
 		if ( '' === $token ) {
@@ -112,11 +118,14 @@ final class SubmissionMessages {
 	}
 
 	/**
-	 * Render this shortcode inside a Core Shortcode block on WordPress 7.
+	 * Run this plugin's shortcode inside a Shortcode block on WordPress 7.
+	 *
+	 * Filters `render_block_core/shortcode`. Parameters have no native types, because another
+	 * plugin's filter can pass on something unexpected.
 	 *
 	 * @param string              $block_content Rendered block content.
 	 * @param array<string,mixed> $block Parsed block data.
-	 * @return string
+	 * @return string Content with the shortcode replaced, or unchanged if it isn't there.
 	 */
 	public static function render_shortcode_block( $block_content, $block ) {
 		if ( 'core/shortcode' !== ( $block['blockName'] ?? '' ) ) {
@@ -133,11 +142,11 @@ final class SubmissionMessages {
 	}
 
 	/**
-	 * Prevent cache plugins from storing a visitor-specific result page.
+	 * Keep a page that shows one visitor's result out of page caches.
 	 *
 	 * @return void
 	 */
-	public static function disable_cache_for_result() {
+	public static function disable_cache_for_result(): void {
 		$token = self::get_request_token();
 
 		if ( '' === $token ) {
@@ -165,23 +174,23 @@ final class SubmissionMessages {
 	}
 
 	/**
-	 * Whether an outcome has a configured visitor message.
+	 * Whether a signup result has a message to show.
 	 *
-	 * @param string $outcome Subscription outcome.
-	 * @return bool
+	 * @param string $outcome Signup result.
+	 * @return bool True for `pending`, `subscribed`, `existing` and `failed`.
 	 */
-	private static function is_supported_outcome( $outcome ) {
+	private static function is_supported_outcome( $outcome ): bool {
 		return in_array( $outcome, array( 'pending', 'subscribed', 'existing', 'failed' ), true );
 	}
 
 	/**
-	 * Resolve an outcome message through the carried integration profile.
+	 * Get the message the profile shows for a signup result.
 	 *
-	 * @param IntegrationProfile $profile Integration profile.
-	 * @param string             $outcome EmailOctopus outcome.
-	 * @return string
+	 * @param IntegrationProfile $profile Profile that handled the form.
+	 * @param string             $outcome Signup result.
+	 * @return string Message, or an empty string for an unknown result.
 	 */
-	private static function get_profile_outcome_message( $profile, $outcome ) {
+	private static function get_profile_outcome_message( IntegrationProfile $profile, $outcome ) {
 		$message_keys = array(
 			'pending'    => 'emailoctopus_pending_message',
 			'subscribed' => 'emailoctopus_subscribed_message',
@@ -199,23 +208,23 @@ final class SubmissionMessages {
 	}
 
 	/**
-	 * Read and validate the opaque result token from the request.
+	 * Read the result token from the address.
 	 *
-	 * @return string
+	 * @return string Token, or an empty string if it's missing or malformed.
 	 */
-	private static function get_request_token() {
+	private static function get_request_token(): string {
 		$token = isset( $_GET[ self::RESULT_QUERY_ARG ] ) ? sanitize_text_field( wp_unslash( $_GET[ self::RESULT_QUERY_ARG ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- opaque, short-lived display token only.
 
 		return preg_match( '/^[A-Za-z0-9]{32}$/', $token ) ? $token : '';
 	}
 
 	/**
-	 * Whether the current request is the profile's configured success page.
+	 * Whether the visitor is on the profile's success page.
 	 *
-	 * @param IntegrationProfile $profile Integration profile.
-	 * @return bool
+	 * @param IntegrationProfile $profile Profile that handled the form.
+	 * @return bool True on that page.
 	 */
-	private static function is_profile_success_page( IntegrationProfile $profile ) {
+	private static function is_profile_success_page( IntegrationProfile $profile ): bool {
 		$success_page_id = $profile->get_success_page_id();
 
 		return 0 < $success_page_id && is_page( $success_page_id );

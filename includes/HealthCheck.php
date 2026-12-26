@@ -12,20 +12,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Builds read-only profile summaries and explicit remote health results.
+ * Explains whether each profile can sign people up, and what to fix if it can't.
  */
 final class HealthCheck {
 	/**
-	 * Build a local, read-only summary for one profile.
+	 * Check one profile using only what's on this site.
 	 *
-	 * This method never calls EmailOctopus. It is safe to use while rendering the
-	 * integrations index; the administrator must explicitly run a health check to
-	 * refresh provider status.
+	 * It never contacts EmailOctopus, so it's safe to call each time the profile list is shown.
+	 * `checked_at` is 0, because run() is what checks the connection.
 	 *
 	 * @param string $profile_id Immutable profile UUID.
-	 * @return array<string,mixed>|\WP_Error
+	 * @return array<string,mixed>|\WP_Error State, counts and check rows, or an error if the profile is missing.
 	 */
-	public static function get_profile_summary( $profile_id ) {
+	public static function get_profile_summary( $profile_id ): array|\WP_Error {
 		$store = Settings::get_store();
 
 		if ( is_wp_error( $store ) ) {
@@ -59,12 +58,14 @@ final class HealthCheck {
 	}
 
 	/**
-	 * Run an explicit on-demand health check for one profile.
+	 * Check one profile and its connection to EmailOctopus.
+	 *
+	 * It only reads from EmailOctopus, and never adds anyone to a list.
 	 *
 	 * @param string $profile_id Immutable profile UUID.
-	 * @return array<string,mixed>|\WP_Error
+	 * @return array<string,mixed>|\WP_Error State, counts and check rows, or an error if the profile is missing.
 	 */
-	public static function run( $profile_id ) {
+	public static function run( $profile_id ): array|\WP_Error {
 		$result = self::get_profile_summary( $profile_id );
 
 		if ( is_wp_error( $result ) ) {
@@ -95,13 +96,13 @@ final class HealthCheck {
 	}
 
 	/**
-	 * Whether a cached health result still represents the current profile store.
+	 * Whether a saved health result still matches the settings.
 	 *
-	 * @param mixed  $result     Candidate cached result.
-	 * @param string $profile_id Expected profile UUID.
-	 * @return bool
+	 * @param mixed  $result Saved result, or false if there isn't one.
+	 * @param string $profile_id Profile it should be for.
+	 * @return bool False if any profile has changed since the check.
 	 */
-	public static function is_current_result( $result, $profile_id ) {
+	public static function is_current_result( $result, $profile_id ): bool {
 		if ( ! is_array( $result ) ) {
 			return false;
 		}
@@ -120,11 +121,11 @@ final class HealthCheck {
 	}
 
 	/**
-	 * Build global prerequisite rows without contacting EmailOctopus.
+	 * Check what every profile needs: a recent enough Jetpack and an EmailOctopus API key.
 	 *
-	 * @return array<int,array<string,string>>
+	 * @return list<array{status:string,label:string,message:string}> Check rows.
 	 */
-	private static function get_global_prerequisite_checks() {
+	private static function get_global_prerequisite_checks(): array {
 		$portable = IntegrationResolver::supports_portable_forms();
 		$api_key  = EmailOctopusApi::get_api_key();
 
@@ -147,12 +148,12 @@ final class HealthCheck {
 	}
 
 	/**
-	 * Build all local diagnostics for one explicit profile.
+	 * Check one profile's forms, success page, destination and fields, without contacting EmailOctopus.
 	 *
-	 * @param IntegrationProfile $profile Runtime profile.
-	 * @return array{selected_count:int,routing_count:int,subscription_count:int,incomplete:bool,checks:array<int,array<string,string>>}
+	 * @param IntegrationProfile $profile Profile to check.
+	 * @return array{selected_count:int,routing_count:int,subscription_count:int,incomplete:bool,checks:list<array{status:string,label:string,message:string}>} Counts and check rows.
 	 */
-	private static function get_profile_diagnostics( $profile ) {
+	private static function get_profile_diagnostics( IntegrationProfile $profile ): array {
 		$form_ids       = $profile->get_form_ids();
 		$configuration  = $profile->get_configuration();
 		$selected_count = count( $form_ids );
@@ -249,12 +250,12 @@ final class HealthCheck {
 	}
 
 	/**
-	 * Check one profile's configured success page.
+	 * Check that the profile's success page is chosen and published.
 	 *
-	 * @param IntegrationProfile $profile Profile.
-	 * @return array<string,string>
+	 * @param IntegrationProfile $profile Profile to check.
+	 * @return array{status:string,label:string,message:string} Check row.
 	 */
-	private static function check_success_page( $profile ) {
+	private static function check_success_page( IntegrationProfile $profile ): array {
 		$page_id = $profile->get_success_page_id();
 
 		if ( 0 === $page_id ) {
@@ -275,12 +276,12 @@ final class HealthCheck {
 	}
 
 	/**
-	 * Check the explicit profile destination without contacting EmailOctopus.
+	 * Check that the profile has exactly one destination, without contacting EmailOctopus.
 	 *
-	 * @param array<string,mixed> $configuration Effective profile configuration.
-	 * @return array<string,string>
+	 * @param array<string,mixed> $configuration Effective profile settings.
+	 * @return array{status:string,label:string,message:string} Check row.
 	 */
-	private static function check_destination( $configuration ) {
+	private static function check_destination( array $configuration ): array {
 		$form_id = trim( (string) ( $configuration['emailoctopus_form_id'] ?? '' ) );
 		$list_id = trim( (string) ( $configuration['emailoctopus_list_id'] ?? '' ) );
 
@@ -299,13 +300,13 @@ final class HealthCheck {
 	}
 
 	/**
-	 * Build one selected-form target row while preserving unavailable IDs.
+	 * Explain whether one of the profile's forms is ready, and name it even if it's gone.
 	 *
 	 * @param int    $form_id Saved form ID.
-	 * @param string $reason  Resolver reason code.
-	 * @return array<string,string>
+	 * @param string $reason Reason code from IntegrationResolver::get_target_form_reason().
+	 * @return array{status:string,label:string,message:string} Check row.
 	 */
-	private static function get_target_check( $form_id, $reason ) {
+	private static function get_target_check( int $form_id, string $reason ): array {
 		$label = sprintf( /* translators: %d: saved Jetpack form ID. */ __( 'Saved Jetpack form #%d', 'ran-emailoctopus-jetpack-forms' ), $form_id );
 
 		if ( '' === $reason ) {
@@ -330,12 +331,12 @@ final class HealthCheck {
 	}
 
 	/**
-	 * Report shared field choices across routable forms.
+	 * Check that the profile's forms share an email field and a consent field.
 	 *
-	 * @param array<int,int> $form_ids Routable form IDs.
-	 * @return array<int,array<string,string>>
+	 * @param array<int,int> $form_ids Forms that are ready.
+	 * @return list<array{status:string,label:string,message:string}> Check rows.
 	 */
-	private static function get_field_compatibility_checks( $form_ids ) {
+	private static function get_field_compatibility_checks( array $form_ids ): array {
 		if ( empty( $form_ids ) ) {
 			return array(
 				self::row( 'skipped', __( 'Shared field compatibility', 'ran-emailoctopus-jetpack-forms' ), __( 'Shared fields cannot be evaluated until at least one selected form is routable.', 'ran-emailoctopus-jetpack-forms' ) ),
@@ -354,13 +355,13 @@ final class HealthCheck {
 	}
 
 	/**
-	 * Report every configured source and the forms it prevents from subscribing.
+	 * Report each field the profile uses, and the forms it can't be read from.
 	 *
-	 * @param IntegrationProfile   $profile       Profile.
-	 * @param array<int,mixed>     $compatibility Per-form mapper results.
-	 * @return array<int,array<string,string>>
+	 * @param IntegrationProfile             $profile Profile to check.
+	 * @param array<int,array<string,mixed>> $compatibility Results from EmailOctopusFieldMapper::get_subscription_compatibility().
+	 * @return list<array{status:string,label:string,message:string}> Check rows.
 	 */
-	private static function get_source_checks( $profile, $compatibility ) {
+	private static function get_source_checks( IntegrationProfile $profile, array $compatibility ): array {
 		$configuration = $profile->get_configuration();
 		$form_ids      = $profile->get_form_ids();
 		$sources       = array(
@@ -439,12 +440,12 @@ final class HealthCheck {
 	}
 
 	/**
-	 * Check EmailOctopus provider reachability for one explicit destination.
+	 * Ask EmailOctopus whether the profile's form or list exists.
 	 *
-	 * @param IntegrationProfile $profile Profile.
-	 * @return array{available:bool,checks:array<int,array<string,string>>}
+	 * @param IntegrationProfile $profile Profile to check.
+	 * @return array{available:bool,checks:list<array{status:string,label:string,message:string}>} Whether signups could be sent, and check rows.
 	 */
-	private static function check_provider( $profile ) {
+	private static function check_provider( IntegrationProfile $profile ): array {
 		$configuration = $profile->get_configuration();
 		$form_id       = trim( (string) ( $configuration['emailoctopus_form_id'] ?? '' ) );
 		$list_id       = trim( (string) ( $configuration['emailoctopus_list_id'] ?? '' ) );
@@ -482,7 +483,7 @@ final class HealthCheck {
 				);
 			}
 
-			$list_id  = is_array( $form ) ? sanitize_text_field( (string) ( $form['list_id'] ?? '' ) ) : '';
+			$list_id  = sanitize_text_field( (string) ( $form['list_id'] ?? '' ) );
 			$checks[] = self::row( 'pass', __( 'EmailOctopus form', 'ran-emailoctopus-jetpack-forms' ), __( 'The configured EmailOctopus form resolves through the provider API.', 'ran-emailoctopus-jetpack-forms' ) );
 
 			if ( '' === $list_id ) {
@@ -515,10 +516,10 @@ final class HealthCheck {
 	}
 
 	/**
-	 * Explain configured-source failures for one saved form.
+	 * Explain why one form can't send signups.
 	 *
-	 * @param array<string,mixed> $result Mapper compatibility result.
-	 * @return string
+	 * @param array<string,mixed> $result One form's result from EmailOctopusFieldMapper::get_subscription_compatibility().
+	 * @return string Translated explanation.
 	 */
 	public static function get_source_failure_message( $result ) {
 		$messages = array();
@@ -553,13 +554,13 @@ final class HealthCheck {
 	}
 
 	/**
-	 * Determine one of the four index states from local diagnostics.
+	 * Sum up a profile's checks in one word for the profile list.
 	 *
-	 * @param array<string,mixed>             $diagnostics  Profile diagnostics.
-	 * @param array<int,array<string,string>> $global_checks Global prerequisite rows.
-	 * @return string
+	 * @param array<string,mixed>                                    $diagnostics Results from get_profile_diagnostics().
+	 * @param list<array{status:string,label:string,message:string}> $global_checks Rows from get_global_prerequisite_checks().
+	 * @return string `incomplete`, `broken`, `degraded` or `healthy`.
 	 */
-	private static function get_overall_state( $diagnostics, $global_checks ) {
+	private static function get_overall_state( array $diagnostics, array $global_checks ): string {
 		if ( ! empty( $diagnostics['incomplete'] ) ) {
 			return 'incomplete';
 		}
@@ -589,29 +590,29 @@ final class HealthCheck {
 	}
 
 	/**
-	 * Build a coverage row.
+	 * Build a check row that says how many of the profile's forms are covered.
 	 *
-	 * @param string $label Label.
-	 * @param int    $active Active count.
-	 * @param int    $total Selected count.
-	 * @param string $description Count description.
-	 * @return array<string,string>
+	 * @param string $label Translated name of the check.
+	 * @param int    $active Number of forms covered.
+	 * @param int    $total Number of forms in the profile.
+	 * @param string $description Translated text that follows the numbers.
+	 * @return array{status:string,label:string,message:string} Check row.
 	 */
-	private static function count_row( $label, $active, $total, $description ) {
+	private static function count_row( $label, int $active, int $total, $description ): array {
 		$status = 0 === $total ? 'skipped' : ( $active === $total ? 'pass' : ( 0 < $active ? 'warning' : 'error' ) );
 
 		return self::row( $status, $label, sprintf( /* translators: 1: active count, 2: selected count, 3: coverage description. */ __( '%1$d of %2$d %3$s.', 'ran-emailoctopus-jetpack-forms' ), $active, $total, $description ) );
 	}
 
 	/**
-	 * Build one health row.
+	 * Build one check row.
 	 *
-	 * @param string $status Status.
-	 * @param string $label Label.
-	 * @param string $message Message.
-	 * @return array<string,string>
+	 * @param string $status `pass`, `warning`, `error` or `skipped`.
+	 * @param string $label Translated name of the check.
+	 * @param string $message Translated result.
+	 * @return array{status:string,label:string,message:string} Check row.
 	 */
-	private static function row( $status, $label, $message ) {
+	private static function row( string $status, $label, $message ): array {
 		return array(
 			'status'  => $status,
 			'label'   => $label,

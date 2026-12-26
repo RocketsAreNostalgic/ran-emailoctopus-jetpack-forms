@@ -17,6 +17,9 @@
 	<!-- Shared RAN WordPress/WPCS/PHPCompatibility ancestry. -->
 	<rule ref="RANWordPressPlugin"/>
 
+	<!-- Every function and class needs a docblock, and every parameter in it a type. -->
+	<rule ref="WordPress-Docs"/>
+
 	<!-- Repository identity remains local. -->
 	<rule ref="WordPress.WP.I18n">
 		<properties>
