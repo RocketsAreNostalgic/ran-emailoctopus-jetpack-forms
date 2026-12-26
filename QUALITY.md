@@ -1,73 +1,57 @@
-# PHP quality acceptance
+# Quality checks
 
-This repository retains WordPress 6.8+ / PHP 8.0+ and its existing installed
-Jetpack/WordPress, generated POT, immutable Admin Shell, archive/install and
-Plugin Check evidence. Issue #36 owns residual quality after completed release
-migration; new quality work does not reopen that migration.
+**RAN EmailOctopus for Jetpack Forms technical documentation** · Rockets Are Nostalgic
 
-## Blocking analysis
+---
 
-`composer analyze` runs PHPStan at blocking level 5, with a PHP 8.0 target and a
-1 GB ceiling. A measured 512 MB run exhausted memory. It covers every maintained
-PHP file: the plugin entrypoint, `uninstall.php`, `includes/` with the generated
-Admin Shell copy, `scripts/`, and `tests/` with the test configuration template.
-Locked WordPress 6.8-generation and WP-CLI stubs and the WordPress test library
-provide symbols. Analysis-only bootstrap constants model runtime-derived paths
-and the WordPress duration constant without executing hooks.
+Run these checks before you open a pull request. CI runs the same ones.
 
-`treatPhpDocTypesAsCertain` is off because PHPDoc doesn't enforce types at
-runtime, so guards on data from outside the plugin stay in place. There is no
-baseline. Two inline ignores of `function.alreadyNarrowedType`, in
-`IntegrationResolver::supports_portable_forms()` and
-`JetpackForms::get_feedback_form_id()`, keep the `method_exists` checks for older
-Jetpack versions: analysis sees the test double, which always has the methods.
+## What you need
 
-## Scope and retained tests
+- Node.js 24.21.0 and pnpm 11.13.1.
+- PHP 8.0 or newer, and Composer 2.
+- WP-CLI 2.12.0, Python 3, and the `zip` and `unzip` commands.
 
-PHPCS/PHPCBF select every PHP file outside `vendor/` and `node_modules/` with the
-shared RANWordPressPlugin rules, local text domain, global prefixes and
-compatibility range. `phpcs.xml.dist` and inline annotations give the reason for
-each `PrefixAllGlobals` exception. There is no
-PHP-CS-Fixer to retire. The generated Admin Shell also retains its immutable
-package/provenance check; its locked source reference does not move here.
+```sh
+composer install --no-interaction
+pnpm install --frozen-lockfile
+```
 
-PHPUnit and `scripts/smoke-saved-form.php` require installed WordPress/Jetpack;
-static analysis covers them, but doesn't replace running them there. PHPUnit runs on a single site and,
-with `WP_MULTISITE=1`, on a network. Runtime analysis covers all shipped
-PHP. Syntax failure controls, formatter repeatability and final native/review/
-merge evidence are separately recorded in #36; UI work remains deferred.
+## Run the checks
 
-The native Quality job now compares PHP files in the finished release ZIP with
-direct PHPStan paths. A disposable ZIP containing an uncovered root PHP file
-proves packaging changes fail until the analysis scope is updated. Imported
-or excluded PHPStan paths require review. The check does not alter the archive,
-the blocking level-5 floor or installed behavior tests.
+```sh
+composer check
+pnpm check
+pnpm check:generated
+pnpm release:verify
+```
 
-## Plugin Check
+- `composer check` covers the shared page header, coding standards, PHP syntax, and PHPStan at level 5. It also tests the checks themselves, such as that every PHP file is included.
+- `pnpm check` covers `package.json`, JavaScript, styles, formatting and the release workflow.
+- `pnpm check:generated` updates the translation template, and fails if that changes it. The template records line numbers, so run this after any PHP change and commit the result.
+- `pnpm release:verify` builds the plugin ZIP twice in a temporary folder, and checks its contents and that both copies are identical.
 
-CI runs Plugin Check on the release ZIP through the shared
-[Plugin Check workflow](https://github.com/RocketsAreNostalgic/.github/blob/main/docs/quality/QUALITY_WORKFLOWS.md#plugin-check),
-and fails on errors and warnings. `.github/plugin-check-exceptions.json` lists
-the accepted findings and why each one is needed.
+`composer standards:fix` fixes most PHP formatting problems for you, and `pnpm format` does the same for everything else.
 
-## Syntax and formatter acceptance
+Every named function needs a docblock with types. The checks catch a missing one, but not a missing PHP `@return`, so look for that in review. Leave the parameters of hook callbacks without native types, and document them instead, because another plugin can pass something unexpected.
 
-The syntax runner now rejects an empty selection and remains NUL-delimited.
-`composer test` uses the real runner/parser in disposable fixtures to prove malformed
-PHP, shell-sensitive filenames, dependency/Git pruning, partial-discovery failure
-and PHP-process failure behavior. Config-driven PHPCS/PHPCBF tests cover the
-entrypoint, runtime, tests and installed-host smoke script, prove formatting
-failures and repairs, and verify byte-stable repeated fixes. Python 3 is required
-for these ordinary controls; the native runners already provide it.
+## WordPress tests
 
-The smoke script now joins the shared standards scope without exceptions. Its
-execution remains in installed WordPress/Jetpack, separate from the ordinary
-quality regressions. The existing installed behavior suites, generated POT,
-immutable Admin Shell and release/archive gates remain required. Final native
-CI/review and main evidence are recorded in #36.
+These need a MySQL server, and a database you can throw away:
 
-Maintained `tests/wp-tests-config.php.template` is explicitly included in syntax
-and PHP-tokenized PHPCS/PHPCBF selection. Actual-command regressions introduce
-malformed PHP and formatting defects in this template, and snapshot repeatability
-includes its bytes. Its `$table_prefix` assignment has one narrow exception because
-WordPress requires that configuration global; other template checks remain active.
+```sh
+bash scripts/install-wp-tests.sh wordpress_test root root 127.0.0.1 latest
+WP_TESTS_DIR=/tmp/wordpress-tests-lib composer test:integration
+```
+
+To run them on a network, add `WP_MULTISITE=1`. They use a stand-in for Jetpack and don't contact EmailOctopus, so try form changes on a real page too.
+
+## Checks that run only in CI
+
+- CI installs the ZIP on the oldest and newest supported WordPress, PHP and Jetpack versions, on a single site and then on a network. To run the network check yourself, use `scripts/check-multisite-install.sh` with a WordPress install you can throw away, because the script turns it into a network.
+- [Plugin Check](https://github.com/RocketsAreNostalgic/.github/blob/main/docs/quality/QUALITY_WORKFLOWS.md#plugin-check) runs on the ZIP, and fails on errors and warnings. `.github/plugin-check-exceptions.json` lists each accepted finding and why it's accepted.
+
+## Where next
+
+- [Overview](README.md): what the plugin does, and how to install and use it.
+- [Releases](RELEASE.md): how a version is built and published, and what to try by hand first.

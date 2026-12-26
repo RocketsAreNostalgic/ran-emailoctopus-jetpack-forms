@@ -20,7 +20,7 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
  *
  * @return void
  */
-$ran_emailoctopus_jetpack_forms_clear_site = static function () {
+$ran_emailoctopus_jetpack_forms_clear_site = static function (): void {
 	delete_option( 'ran_emailoctopus_jetpack_forms_settings' );
 	delete_option( 'ran_emailoctopus_jetpack_forms_settings_lock' );
 	delete_option( 'ran_emailoctopus_jetpack_forms_emailoctopus_names' );

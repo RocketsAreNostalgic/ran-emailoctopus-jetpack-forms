@@ -12,7 +12,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Serializes short option mutations without relying on WordPress option upserts.
+ * Lets only one request at a time change the settings.
+ *
+ * It writes its row directly, because add_option() updates the row if another request
+ * has just created it, and both would then think they hold the lock.
  */
 final class OptionMutex {
 	/**
@@ -49,14 +52,15 @@ final class OptionMutex {
 	private $database;
 
 	/**
-	 * Build a mutex.
+	 * Build a lock.
 	 *
-	 * The injected seams make expiry and ownership behavior deterministic in tests.
+	 * Tests pass in their own clock, tokens and database to check expiry and ownership.
+	 * Anything that isn't usable falls back to the default.
 	 *
-	 * @param string        $option_name     Unique lock option name.
-	 * @param callable|null $clock           Optional clock.
-	 * @param callable|null $token_generator Optional token generator.
-	 * @param \wpdb|null    $database        Optional database connection.
+	 * @param string        $option_name Unique lock option name.
+	 * @param callable|null $clock Returns a Unix timestamp. Default `time`.
+	 * @param callable|null $token_generator Returns a unique token. Default `wp_generate_uuid4`.
+	 * @param \wpdb|null    $database Database connection. Default the global one.
 	 */
 	public function __construct( $option_name, $clock = null, $token_generator = null, $database = null ) {
 		global $wpdb;
@@ -68,11 +72,13 @@ final class OptionMutex {
 	}
 
 	/**
-	 * Acquire the lock with one bounded retry after a lost race.
+	 * Take the lock, trying once more if another request gets in first.
 	 *
-	 * @return string|\WP_Error Ownership token or an actionable error.
+	 * An expired lock is taken over only if nobody has changed it since it was read.
+	 *
+	 * @return string|\WP_Error Token needed to release the lock, or why it wasn't taken.
 	 */
-	public function acquire() {
+	public function acquire(): string|\WP_Error {
 		$token   = (string) call_user_func( $this->token_generator );
 		$payload = $this->build_payload( $token );
 
@@ -139,12 +145,14 @@ final class OptionMutex {
 	}
 
 	/**
-	 * Confirm this token still owns an unexpired lock.
+	 * Whether this token still holds the lock and it hasn't expired.
 	 *
-	 * @param string $token Ownership token.
-	 * @return bool
+	 * Check this right before writing, because a slow request can lose its lock.
+	 *
+	 * @param string $token Token from acquire().
+	 * @return bool True if the caller still holds the lock.
 	 */
-	public function is_owner( $token ) {
+	public function is_owner( $token ): bool {
 		$decoded = $this->decode_payload( $this->read_raw_payload() );
 
 		return is_array( $decoded )
@@ -153,12 +161,12 @@ final class OptionMutex {
 	}
 
 	/**
-	 * Release only the exact payload currently owned by this token.
+	 * Release the lock, but only if this token still holds it.
 	 *
-	 * @param string $token Ownership token.
-	 * @return bool Whether this caller removed its lock.
+	 * @param string $token Token from acquire().
+	 * @return bool Whether this call removed the lock.
 	 */
-	public function release( $token ) {
+	public function release( $token ): bool {
 		$observed = $this->read_raw_payload();
 		$decoded  = $this->decode_payload( $observed );
 
@@ -183,12 +191,12 @@ final class OptionMutex {
 	}
 
 	/**
-	 * Create a stable serialized lock payload.
+	 * Build the value saved in the lock row.
 	 *
 	 * @param string $token Ownership token.
-	 * @return string|false
+	 * @return string|false JSON with the token and expiry time, or false if it can't be encoded.
 	 */
-	private function build_payload( $token ) {
+	private function build_payload( string $token ): string|false {
 		return wp_json_encode(
 			array(
 				'token'      => $token,
@@ -198,12 +206,12 @@ final class OptionMutex {
 	}
 
 	/**
-	 * Decode a lock payload.
+	 * Read a lock row's value.
 	 *
-	 * @param string|null $payload Raw payload.
-	 * @return array{token:string,expires_at:int}|null
+	 * @param string|null $payload Stored value, or null if there's no row.
+	 * @return array{token:string,expires_at:int}|null Lock details, or null if there are none or they're malformed.
 	 */
-	private function decode_payload( $payload ) {
+	private function decode_payload( ?string $payload ): ?array {
 		if ( ! is_string( $payload ) || '' === $payload ) {
 			return null;
 		}
@@ -221,11 +229,11 @@ final class OptionMutex {
 	}
 
 	/**
-	 * Read the current row without the WordPress option cache.
+	 * Read the lock row straight from the database, because a cached copy could be out of date.
 	 *
-	 * @return string|null
+	 * @return string|null Stored value, or null if there's no row.
 	 */
-	private function read_raw_payload() {
+	private function read_raw_payload(): ?string {
 		$value = $this->database->get_var(
 			$this->database->prepare(
 				"SELECT option_value FROM {$this->database->options} WHERE option_name = %s LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Core options table name is trusted.
@@ -237,20 +245,20 @@ final class OptionMutex {
 	}
 
 	/**
-	 * Get the injected current time.
+	 * Get the current time from the clock in use.
 	 *
-	 * @return int
+	 * @return int Unix timestamp.
 	 */
-	private function now() {
+	private function now(): int {
 		return (int) call_user_func( $this->clock );
 	}
 
 	/**
-	 * Keep direct database changes out of the options/notoptions caches.
+	 * Clear the option caches after a direct database change, so WordPress doesn't use old values.
 	 *
 	 * @return void
 	 */
-	private function invalidate_option_cache() {
+	private function invalidate_option_cache(): void {
 		wp_cache_delete( $this->option_name, 'options' );
 		wp_cache_delete( 'notoptions', 'options' );
 		wp_cache_delete( 'alloptions', 'options' );

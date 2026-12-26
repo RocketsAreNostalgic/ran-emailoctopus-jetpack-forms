@@ -9,28 +9,54 @@
  * Answers the mutex's direct option-table queries without a database.
  */
 final class RAN_EmailOctopus_Jetpack_Forms_Options_Table_Double extends wpdb {
-	/** @var string */
+	/**
+	 * Table name.
+	 *
+	 * @var string
+	 */
 	public $options = 'wp_options';
 
-	/** @var array<string,array{option_value:string,autoload:string}> */
+	/**
+	 * Stored rows, keyed by option name.
+	 *
+	 * @var array<string,array{option_value:string,autoload:string}>
+	 */
 	public $rows = array();
 
-	/** @var array<int,array{0:string,1:array<int,string>}> Queries run so far, with their arguments. */
+	/**
+	 * Queries run so far, with their arguments.
+	 *
+	 * @var array<int,array{0:string,1:array<int,string>}>
+	 */
 	public $recorded = array();
 
-	/** @var bool */
+	/**
+	 * Whether taking over an expired lock fails, as if another request got in first.
+	 *
+	 * @var bool
+	 */
 	public $fail_compare_and_swap = false;
 
-	/** @var string */
+	/**
+	 * Value to store instead of the one inserted, or empty to store it as given.
+	 *
+	 * @var string
+	 */
 	public $insert_payload_override = '';
 
-	/** @var string */
+	/**
+	 * Value to store instead of the one in an update, or empty to store it as given.
+	 *
+	 * @var string
+	 */
 	public $compare_and_swap_payload_override = '';
 
-	/** @return void */
+	/** Skip the parent constructor, which connects to a database. */
 	public function __construct() {}
 
 	/**
+	 * Keep a query and its arguments apart, so tests can read them.
+	 *
 	 * @param string $query Query template.
 	 * @param mixed  ...$args Query arguments.
 	 * @return string Query and arguments as JSON.
@@ -40,8 +66,10 @@ final class RAN_EmailOctopus_Jetpack_Forms_Options_Table_Double extends wpdb {
 	}
 
 	/**
+	 * Run an insert, update or delete against the stored rows.
+	 *
 	 * @param string $query Prepared query.
-	 * @return int
+	 * @return int Number of rows changed.
 	 */
 	public function query( $query ) {
 		list( $sql, $args ) = $this->record( $query );
@@ -83,6 +111,8 @@ final class RAN_EmailOctopus_Jetpack_Forms_Options_Table_Double extends wpdb {
 	}
 
 	/**
+	 * Read one option value.
+	 *
 	 * @param string|null $query Prepared query.
 	 * @param int         $x     Column offset.
 	 * @param int         $y     Row offset.

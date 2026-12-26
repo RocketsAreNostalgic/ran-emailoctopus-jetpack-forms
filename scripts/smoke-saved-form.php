@@ -67,6 +67,16 @@ $unassigned_id = $created_ids[2];
 $success_a_id  = $created_ids[3];
 $success_b_id  = $created_ids[4];
 
+/**
+ * Build a profile that sends one form to one list.
+ *
+ * @param string $label           Profile name, also used in its messages.
+ * @param int    $form_id         Saved form ID.
+ * @param string $list_id         EmailOctopus list ID.
+ * @param int    $success_page_id Success page ID.
+ * @param string $pending_message Message for a signup that needs confirming.
+ * @return array<string,mixed> Profile in the saved format.
+ */
 $profile = static function ( $label, $form_id, $list_id, $success_page_id, $pending_message ) {
 	return array_replace(
 		Settings::get_profile_defaults(),
@@ -116,7 +126,16 @@ if ( array_key_exists( 'target_form_id', $stored ) || array_key_exists( 'target_
 }
 
 $emailoctopus_requests = 0;
-$http_guard            = static function ( $preempt, $args, $url ) use ( &$emailoctopus_requests ) {
+
+/**
+ * Count and block any request to EmailOctopus.
+ *
+ * @param mixed  $preempt Response from an earlier filter.
+ * @param mixed  $args    Request arguments. Not used.
+ * @param string $url     Request address.
+ * @return mixed Error for EmailOctopus, otherwise the value it was given.
+ */
+$http_guard = static function ( $preempt, $args, $url ) use ( &$emailoctopus_requests ) {
 	unset( $args );
 
 	if ( 0 === strpos( (string) $url, EmailOctopusApi::API_BASE ) ) {
@@ -166,6 +185,12 @@ if ( 'Alpha pending' !== $profile_a->get_outcome_message( 'pending' ) || 'Bravo 
 	WP_CLI::error( 'Outcome messages bled between profiles.' );
 }
 
+/**
+ * Mark an empty form the way Jetpack would when it renders a saved form.
+ *
+ * @param int $form_id Saved form ID.
+ * @return string Form markup, with hidden fields if a profile owns the form.
+ */
 $render_context = static function ( $form_id ) {
 	$block = array(
 		'blockName' => 'jetpack/contact-form',

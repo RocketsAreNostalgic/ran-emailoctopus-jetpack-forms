@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Carries one explicitly resolved profile through routing and subscription.
+ * Carries one profile through a request, so that every step uses the same settings.
  */
 final class IntegrationProfile {
 	/**
@@ -20,17 +20,17 @@ final class IntegrationProfile {
 	 *
 	 * @var string
 	 */
-	private $id;
+	private string $id;
 
 	/**
 	 * Stored profile revision.
 	 *
 	 * @var int
 	 */
-	private $revision;
+	private int $revision;
 
 	/**
-	 * Editor-facing label.
+	 * Name an administrator gave the profile.
 	 *
 	 * @var string
 	 */
@@ -39,32 +39,32 @@ final class IntegrationProfile {
 	/**
 	 * Saved Jetpack form IDs.
 	 *
-	 * @var array<int,int>
+	 * @var list<int>
 	 */
-	private $form_ids;
+	private array $form_ids;
 
 	/**
-	 * Stored canonical profile.
+	 * Profile as saved.
 	 *
 	 * @var array<string,mixed>
 	 */
-	private $stored;
+	private array $stored;
 
 	/**
-	 * Filtered runtime configuration.
+	 * Settings in effect after the plugin's filters have run.
 	 *
 	 * @var array<string,mixed>
 	 */
-	private $configuration;
+	private array $configuration;
 
 	/**
 	 * Build a runtime profile.
 	 *
-	 * @param string              $id            Immutable profile UUID.
-	 * @param array<string,mixed> $stored        Stored canonical profile.
-	 * @param array<string,mixed> $configuration Effective filtered configuration.
+	 * @param string              $id Immutable profile UUID.
+	 * @param array<string,mixed> $stored Profile as saved in the settings.
+	 * @param array<string,mixed> $configuration Settings in effect after the plugin's filters have run.
 	 */
-	public function __construct( $id, $stored, $configuration ) {
+	public function __construct( string $id, array $stored, array $configuration ) {
 		$this->id            = strtolower( (string) $id );
 		$this->revision      = absint( $stored['revision'] ?? 0 );
 		$this->label         = sanitize_text_field( (string) ( $stored['label'] ?? '' ) );
@@ -74,73 +74,75 @@ final class IntegrationProfile {
 	}
 
 	/**
-	 * Get immutable profile UUID.
+	 * Get the UUID that identifies this profile, which never changes.
 	 *
-	 * @return string
+	 * @return string Lowercase UUID.
 	 */
-	public function get_id() {
+	public function get_id(): string {
 		return $this->id;
 	}
 
 	/**
-	 * Get stored profile revision.
+	 * Get the saved revision, which goes up on every save and lets a stale editor tab be refused.
 	 *
-	 * @return int
+	 * @return int Profile revision.
 	 */
-	public function get_revision() {
+	public function get_revision(): int {
 		return $this->revision;
 	}
 
 	/**
-	 * Get profile label.
+	 * Get the name an administrator gave this profile.
 	 *
-	 * @return string
+	 * @return string Profile name.
 	 */
 	public function get_label() {
 		return $this->label;
 	}
 
 	/**
-	 * Get selected saved Jetpack form IDs.
+	 * Get the saved Jetpack forms this profile handles, including any that are no longer available.
 	 *
-	 * @return array<int,int>
+	 * @return list<int> Form IDs in ascending order.
 	 */
-	public function get_form_ids() {
+	public function get_form_ids(): array {
 		return $this->form_ids;
 	}
 
 	/**
-	 * Get the canonical stored profile.
+	 * Get the profile as saved, without the changes that filters make.
 	 *
-	 * @return array<string,mixed>
+	 * @return array<string,mixed> Stored profile.
 	 */
-	public function get_stored_profile() {
+	public function get_stored_profile(): array {
 		return $this->stored;
 	}
 
 	/**
-	 * Get filtered runtime configuration.
+	 * Get the settings to act on, after the plugin's filters have run.
 	 *
-	 * @return array<string,mixed>
+	 * IntegrationResolver::get_effective_configuration() lists the keys.
+	 *
+	 * @return array<string,mixed> Effective settings.
 	 */
-	public function get_configuration() {
+	public function get_configuration(): array {
 		return $this->configuration;
 	}
 
 	/**
-	 * Get profile-specific success page ID.
+	 * Get the page visitors are sent to after they submit one of the profile's forms.
 	 *
-	 * @return int
+	 * @return int Page ID, or 0 if none is chosen.
 	 */
-	public function get_success_page_id() {
+	public function get_success_page_id(): int {
 		return absint( $this->stored['success_page_id'] ?? 0 );
 	}
 
 	/**
-	 * Get one stored outcome message.
+	 * Get the saved visitor message for one signup result.
 	 *
-	 * @param string $outcome Supported outcome.
-	 * @return string
+	 * @param string $outcome Signup result: `pending`, `subscribed`, `existing` or `failed`.
+	 * @return string Message, or an empty string for any other result.
 	 */
 	public function get_outcome_message( $outcome ) {
 		$outcome  = sanitize_key( $outcome );

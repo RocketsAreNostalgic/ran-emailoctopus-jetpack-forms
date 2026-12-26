@@ -1,10 +1,5 @@
 [
 	{
-		"code": "unexpected_markdown_file",
-		"file": "THIRD-PARTY.md",
-		"reason": "The release ZIP ships this file on purpose. It says where the bundled EmailOctopus and Jetpack logos came from and who owns them, and README.md in the same ZIP links to it."
-	},
-	{
 		"code": "WordPress.DB.DirectDatabaseQuery.DirectQuery",
 		"file": "includes/Admin.php",
 		"reason": "The profile editor lists the content that uses each saved form. It finds that content by looking for a form reference or a contact form shortcode in post_content, and WP_Query can't search for either of two exact strings. The query is prepared and only reads."

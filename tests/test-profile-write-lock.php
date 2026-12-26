@@ -54,8 +54,8 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Write_Lock_Test extends WP_UnitTest
 	 * Build a deterministic mutex and its backing double.
 	 *
 	 * @param \wpdb  $database Database double.
-	 * @param int                                                  $now Current time.
-	 * @param string                                               $token Generated token.
+	 * @param int    $now Current time.
+	 * @param string $token Generated token.
 	 * @return OptionMutex
 	 */
 	private function mutex( $database, $now, $token ) {

@@ -12,24 +12,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Registers site-owned form integrations.
+ * Starts each part of the plugin.
  */
 final class Plugin {
 	/**
-	 * Initialize a canonical empty profile store on first activation.
+	 * Save an empty set of profiles on first activation, and leave any existing settings alone.
 	 *
 	 * @return void
 	 */
-	public static function activate() {
+	public static function activate(): void {
 		Settings::initialize_store();
 	}
 
 	/**
-	 * Register hooks.
+	 * Add every WordPress hook this plugin uses, for the pattern, the forms and the settings page.
 	 *
 	 * @return void
 	 */
-	public static function register() {
+	public static function register(): void {
 		Patterns::register();
 		JetpackForms::register();
 		Admin::register();

@@ -280,10 +280,10 @@ class RAN_EmailOctopus_Jetpack_Forms_Profile_Store_Test extends WP_UnitTestCase 
 	/**
 	 * Build stage-one input.
 	 *
-	 * @param string         $label    Profile label.
+	 * @param string           $label    Profile label.
 	 * @param array<int,mixed> $form_ids Form IDs.
-	 * @param string         $type     Destination type.
-	 * @param string         $id       Destination ID.
+	 * @param string           $type     Destination type.
+	 * @param string           $id       Destination ID.
 	 * @return array<string,mixed>
 	 */
 	private function stage_one( $label, $form_ids, $type, $id ) {

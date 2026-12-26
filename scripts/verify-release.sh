@@ -27,8 +27,8 @@ if ! cmp -s "$first_archive" "$second_archive"; then
 	exit 1
 fi
 
-if unzip -Z1 "$first_archive" | grep -Eq '/(OPTION-[^/]+-IMPLEMENTATION|ROADMAP)\.md$'; then
-	echo 'Repository-only planning documents leaked into the release archive.' >&2
+if unzip -Z1 "$first_archive" | grep -E '\.md$' | grep -Evq '^[^/]+/(CHANGELOG|README)\.md$'; then
+	echo 'Repository-only documentation leaked into the release archive.' >&2
 	exit 1
 fi
 

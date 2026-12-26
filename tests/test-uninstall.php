@@ -13,7 +13,11 @@ use RAN\EmailOctopusJetpackForms\Settings;
  * Verify that uninstalling clears this plugin's data and nothing else.
  */
 class RAN_EmailOctopus_Jetpack_Forms_Uninstall_Test extends WP_UnitTestCase {
-	/** The current site loses this plugin's data but keeps the EmailOctopus key and the submission. */
+	/**
+	 * The current site loses this plugin's data but keeps the EmailOctopus key and the submission.
+	 *
+	 * @return void
+	 */
 	public function test_uninstall_removes_only_this_plugins_data() {
 		$post_id = $this->save_site_data();
 		update_post_meta( $post_id, 'unrelated', 'kept' );
@@ -24,7 +28,11 @@ class RAN_EmailOctopus_Jetpack_Forms_Uninstall_Test extends WP_UnitTestCase {
 		$this->assertSame( 'kept', get_post_meta( $post_id, 'unrelated', true ) );
 	}
 
-	/** Every site on a network is cleared. */
+	/**
+	 * Every site on a network is cleared.
+	 *
+	 * @return void
+	 */
 	public function test_uninstall_clears_every_site() {
 		$this->skipWithoutMultisite();
 

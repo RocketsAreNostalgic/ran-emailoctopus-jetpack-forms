@@ -125,6 +125,8 @@ Jetpack handles the form itself under its own terms. See the [Jetpack Privacy Ce
 
 This plugin is made by [Rockets Are Nostalgic](https://rocketsarenostalgic.com/). It isn't affiliated with EmailOctopus, Automattic or Jetpack. We also make [other WordPress plugins](https://wordpress.org/plugins/author/rocketsarenostalgic/).
 
+The EmailOctopus and Jetpack logos are adapted from those companies' official WordPress plugins and belong to them.
+
 == Screenshots ==
 
 1. A newsletter signup form, with a box to tick.
@@ -133,22 +135,18 @@ This plugin is made by [Rockets Are Nostalgic](https://rocketsarenostalgic.com/)
 
 == Changelog ==
 
-= 2.0.0 =
+= 2.4.0 =
+* A ticked signup box now works on sites that aren't in English. Before, people who ticked it there may not have been added.
+* Fields are no longer missed because their label has a comma or other punctuation in it.
+* If the label of a field you chose contains &, < or >, check that the field is still chosen in the settings after you update. If it isn't, that form won't add anyone to your list until you choose it again.
+* The list of profiles shows the names of your forms and lists, and an EmailOctopus form or list without a name appears as "Untitled".
+* Deleting the plugin now removes its settings, and its notes about who signed up, on every site if you use a network.
+* The settings page has a new header.
+* Tested with WordPress 7.2.
 
-Introduces independent, conflict-safe integration profiles. This is a breaking
-settings-schema change with no automatic migration.
-
-= 1.0.0 =
-
-First public release for WordPress 6.8+ and PHP 8.0+.
+See the [full history on GitHub](https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms/blob/main/CHANGELOG.md).
 
 == Upgrade Notice ==
 
-= 2.0.0 =
-
-Version 2 does not migrate the former shared configuration. Record any settings
-you still need, upgrade, and recreate each integration as a profile.
-
-= 1.0.0 =
-
-First public release.
+= 2.4.0 =
+If the label of a field you chose contains &, < or >, check that the field is still chosen in the settings after you update. If it isn't, that form won't add anyone to your list.

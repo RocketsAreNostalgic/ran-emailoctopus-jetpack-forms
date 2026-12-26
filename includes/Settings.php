@@ -12,21 +12,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Owns the canonical profile option and its section-specific mutations.
+ * Reads, checks and saves the integration profiles.
  */
 final class Settings {
 	/**
-	 * Canonical profile store option.
+	 * Option holding every profile.
 	 */
 	const OPTION_NAME = 'ran_emailoctopus_jetpack_forms_settings';
 
 	/**
-	 * Non-autoloaded write lock option.
+	 * Option holding the write lock while a change is saved.
 	 */
 	const LOCK_OPTION_NAME = 'ran_emailoctopus_jetpack_forms_settings_lock';
 
 	/**
-	 * Canonical storage schema.
+	 * Version of the saved format.
 	 */
 	const SCHEMA_VERSION = 1;
 
@@ -38,28 +38,28 @@ final class Settings {
 	const TRANSFORMS = array( 'as_is', 'first_word', 'remaining_words', 'lowercase' );
 
 	/**
-	 * Injectable mutex factory used by focused concurrency tests.
+	 * Write lock supplied by a test.
 	 *
 	 * @var callable|null
 	 */
 	private static $mutex_factory;
 
 	/**
-	 * Injectable UUID generator used to prove collision handling.
+	 * UUID generator supplied by a test.
 	 *
 	 * @var callable|null
 	 */
 	private static $uuid_factory;
 
 	/**
-	 * Initialize the empty store only when the option is genuinely absent.
+	 * Save an empty set of profiles, but only if nothing is saved yet.
 	 *
-	 * Existing flat or malformed values are intentionally left untouched and are
-	 * reported as invalid until an administrator deliberately creates a profile.
+	 * Settings in an older or damaged format are left as they are, and reported as invalid
+	 * until an administrator creates a profile.
 	 *
-	 * @return bool Whether a new option was added.
+	 * @return bool Whether this call added the option.
 	 */
-	public static function initialize_store() {
+	public static function initialize_store(): bool {
 		global $wpdb;
 
 		if ( false !== get_option( self::OPTION_NAME, false ) ) {
@@ -87,13 +87,13 @@ final class Settings {
 	}
 
 	/**
-	 * Get a canonical empty store.
+	 * Get the settings of a site with no profiles.
 	 *
-	 * Revision zero means no profile mutation has yet succeeded.
+	 * Revision 0 means that no profile has been saved yet.
 	 *
-	 * @return array{schema_version:int,revision:int,profiles:array<string,array<string,mixed>>}
+	 * @return array{schema_version:int,revision:int,profiles:array<string,array<string,mixed>>} Empty settings.
 	 */
-	public static function get_empty_store() {
+	public static function get_empty_store(): array {
 		return array(
 			'schema_version' => self::SCHEMA_VERSION,
 			'revision'       => 0,
@@ -102,11 +102,13 @@ final class Settings {
 	}
 
 	/**
-	 * Get defaults for one not-yet-persisted profile.
+	 * Get the starting values for a new profile.
 	 *
-	 * @return array<string,mixed>
+	 * A saved profile must have exactly these keys, in this order, or it counts as invalid.
+	 *
+	 * @return array{revision:int,label:string,form_ids:list<int>,destination:array{type:string,id:string},email_source:string,consent_source:string,field_map:array<string,array{source:string,transform:string}>,success_page_id:int,messages:array{pending:string,subscribed:string,existing:string,failed:string}} Default profile.
 	 */
-	public static function get_profile_defaults() {
+	public static function get_profile_defaults(): array {
 		return array(
 			'revision'        => 0,
 			'label'           => '',
@@ -124,11 +126,11 @@ final class Settings {
 	}
 
 	/**
-	 * Read the canonical store.
+	 * Read all the saved settings, first saving an empty set if there are none.
 	 *
-	 * @return array<string,mixed>|\WP_Error
+	 * @return array{schema_version:int,revision:int,profiles:array<string,array<string,mixed>>}|\WP_Error Settings, or an error if they aren't in the current format.
 	 */
-	public static function get_store() {
+	public static function get_store(): array|\WP_Error {
 		self::initialize_store();
 
 		$store = get_option( self::OPTION_NAME, false );
@@ -141,26 +143,25 @@ final class Settings {
 	}
 
 	/**
-	 * Get stored profiles, or an empty collection for an invalid root.
+	 * Get the saved profiles, or none if the settings aren't valid.
 	 *
-	 * Callers that need to distinguish an empty store from a malformed store must
-	 * use get_store() and inspect the WP_Error result.
+	 * To tell those two cases apart, call get_store() and check for an error.
 	 *
-	 * @return array<string,array<string,mixed>>
+	 * @return array<string,array<string,mixed>> Profiles keyed by UUID.
 	 */
-	public static function get_profiles() {
+	public static function get_profiles(): array {
 		$store = self::get_store();
 
 		return is_wp_error( $store ) ? array() : $store['profiles'];
 	}
 
 	/**
-	 * Get one structurally valid profile.
+	 * Get one saved profile, before any filters run.
 	 *
-	 * @param string $profile_id Immutable UUID v4.
-	 * @return array<string,mixed>|null
+	 * @param string $profile_id Immutable profile UUID.
+	 * @return array<string,mixed>|null Profile, or null if it doesn't exist.
 	 */
-	public static function get_profile( $profile_id ) {
+	public static function get_profile( $profile_id ): ?array {
 		$profile_id = strtolower( (string) $profile_id );
 
 		if ( ! self::is_valid_profile_id( $profile_id ) ) {
@@ -174,26 +175,26 @@ final class Settings {
 	}
 
 	/**
-	 * Get a hash representing the complete stored configuration.
+	 * Get a hash of all the settings, so that a health result from before a change isn't reused.
 	 *
-	 * @return string
+	 * @return string MD5 hash.
 	 */
-	public static function get_health_hash() {
+	public static function get_health_hash(): string {
 		$store = self::get_store();
 
 		return md5( wp_json_encode( is_wp_error( $store ) ? array( 'invalid' => true ) : $store ) );
 	}
 
 	/**
-	 * Create a profile from stage-one fields.
+	 * Create a profile from the fields in step 1 of the editor.
 	 *
-	 * An explicit create is the only mutation allowed to replace a malformed old
-	 * root. This is a clean cutover, not a migration or dual read.
+	 * This is the only change allowed to replace settings in an older or damaged format.
+	 * Nothing is carried over from them.
 	 *
-	 * @param array<string,mixed> $input Stage-one values.
-	 * @return string|\WP_Error New immutable UUID.
+	 * @param array<string,mixed> $input Name, forms and destination.
+	 * @return string|\WP_Error UUID of the new profile, or why it wasn't saved.
 	 */
-	public static function create_profile( $input ) {
+	public static function create_profile( $input ): string|\WP_Error {
 		$stage_one = self::sanitize_stage_one( $input );
 
 		if ( is_wp_error( $stage_one ) ) {
@@ -229,14 +230,14 @@ final class Settings {
 	}
 
 	/**
-	 * Update profile identity, assignment, and destination only.
+	 * Save step 1 of the editor: the profile's name, forms and destination.
 	 *
-	 * @param string              $profile_id       Immutable profile UUID.
-	 * @param int                 $expected_revision Revision submitted by the editor.
-	 * @param array<string,mixed> $input            Stage-one values.
-	 * @return int|\WP_Error New profile revision.
+	 * @param string              $profile_id Immutable profile UUID.
+	 * @param int                 $expected_revision Revision the editor was opened with.
+	 * @param array<string,mixed> $input Submitted values.
+	 * @return int|\WP_Error New revision, or why it wasn't saved.
 	 */
-	public static function update_profile_stage_one( $profile_id, $expected_revision, $input ) {
+	public static function update_profile_stage_one( $profile_id, $expected_revision, $input ): int|\WP_Error {
 		$stage_one = self::sanitize_stage_one( $input );
 
 		if ( is_wp_error( $stage_one ) ) {
@@ -247,27 +248,27 @@ final class Settings {
 	}
 
 	/**
-	 * Update mapping, destination behavior, and outcome messages only.
+	 * Save step 2 of the editor: the fields, mappings, success page and visitor messages.
 	 *
-	 * @param string              $profile_id        Immutable profile UUID.
-	 * @param int                 $expected_revision Revision submitted by the editor.
-	 * @param array<string,mixed> $input             Stage-two values.
-	 * @return int|\WP_Error New profile revision.
+	 * @param string              $profile_id Immutable profile UUID.
+	 * @param int                 $expected_revision Revision the editor was opened with.
+	 * @param array<string,mixed> $input Submitted values.
+	 * @return int|\WP_Error New revision, or why it wasn't saved.
 	 */
-	public static function update_profile_stage_two( $profile_id, $expected_revision, $input ) {
+	public static function update_profile_stage_two( $profile_id, $expected_revision, $input ): int|\WP_Error {
 		$stage_two = self::sanitize_stage_two( $input );
 
 		return self::update_profile_section( $profile_id, $expected_revision, $stage_two );
 	}
 
 	/**
-	 * Delete one profile after verifying its revision.
+	 * Delete one profile, unless someone has changed it since the page was opened.
 	 *
-	 * @param string $profile_id        Immutable profile UUID.
-	 * @param int    $expected_revision Revision submitted by the editor.
-	 * @return bool|\WP_Error
+	 * @param string $profile_id Immutable profile UUID.
+	 * @param int    $expected_revision Revision the page was opened with.
+	 * @return bool|\WP_Error True, or why it wasn't deleted.
 	 */
-	public static function delete_profile( $profile_id, $expected_revision ) {
+	public static function delete_profile( $profile_id, $expected_revision ): bool|\WP_Error {
 		$profile_id        = strtolower( (string) $profile_id );
 		$expected_revision = self::normalize_expected_revision( $expected_revision );
 
@@ -303,36 +304,36 @@ final class Settings {
 	}
 
 	/**
-	 * Inject a mutex factory for deterministic storage tests.
+	 * Replace the write lock in tests, or restore the normal one.
 	 *
 	 * @internal
 	 *
-	 * @param callable|null $factory Factory returning OptionMutex.
+	 * @param callable|null $factory Returns an OptionMutex. Null restores the default.
 	 * @return void
 	 */
-	public static function set_mutex_factory( $factory = null ) {
+	public static function set_mutex_factory( $factory = null ): void {
 		self::$mutex_factory = is_callable( $factory ) ? $factory : null;
 	}
 
 	/**
-	 * Inject a UUID factory for deterministic collision tests.
+	 * Replace the UUID generator in tests, or restore the normal one.
 	 *
 	 * @internal
 	 *
-	 * @param callable|null $factory Factory returning a UUID string.
+	 * @param callable|null $factory Returns a UUID string. Null restores the default.
 	 * @return void
 	 */
-	public static function set_uuid_factory( $factory = null ) {
+	public static function set_uuid_factory( $factory = null ): void {
 		self::$uuid_factory = is_callable( $factory ) ? $factory : null;
 	}
 
 	/**
-	 * Normalize positive saved-form IDs.
+	 * Reduce any value to a sorted list of unique, positive form IDs.
 	 *
-	 * @param mixed $form_ids Raw values.
-	 * @return array<int,int>
+	 * @param mixed $form_ids Submitted or stored value.
+	 * @return list<int> Form IDs in ascending order.
 	 */
-	public static function normalize_form_ids( $form_ids ) {
+	public static function normalize_form_ids( $form_ids ): array {
 		$form_ids   = is_array( $form_ids ) ? $form_ids : array();
 		$normalized = array();
 
@@ -354,34 +355,34 @@ final class Settings {
 	}
 
 	/**
-	 * Validate a UUID v4 profile identifier.
+	 * Whether a value is a UUID v4, in either letter case.
 	 *
-	 * @param string $profile_id Candidate identifier.
-	 * @return bool
+	 * @param string $profile_id Value to check.
+	 * @return bool True if it could be a profile UUID.
 	 */
-	public static function is_valid_profile_id( $profile_id ) {
+	public static function is_valid_profile_id( $profile_id ): bool {
 		return 1 === preg_match( '/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', strtolower( (string) $profile_id ) );
 	}
 
 	/**
-	 * Whether a post is a published saved Jetpack form.
+	 * Whether an ID belongs to a published saved Jetpack form.
 	 *
-	 * @param int $form_id Candidate saved form ID.
-	 * @return bool
+	 * @param int $form_id Post ID to check.
+	 * @return bool True if the form exists and is published.
 	 */
-	public static function is_valid_published_saved_form( $form_id ) {
+	public static function is_valid_published_saved_form( $form_id ): bool {
 		$form = get_post( absint( $form_id ) );
 
 		return $form instanceof \WP_Post && 'jetpack_form' === $form->post_type && 'publish' === $form->post_status;
 	}
 
 	/**
-	 * Whether a saved form contains one complete Jetpack contact-form block.
+	 * Whether a saved form contains exactly one Jetpack form block.
 	 *
 	 * @param int $form_id Saved form ID.
-	 * @return bool
+	 * @return bool True if it does.
 	 */
-	public static function has_valid_saved_form_structure( $form_id ) {
+	public static function has_valid_saved_form_structure( $form_id ): bool {
 		$form = get_post( absint( $form_id ) );
 
 		if ( ! $form instanceof \WP_Post || 'jetpack_form' !== $form->post_type ) {
@@ -392,14 +393,14 @@ final class Settings {
 	}
 
 	/**
-	 * Update exactly one profile section.
+	 * Replace part of a profile and leave the rest as it was.
 	 *
-	 * @param string              $profile_id        Profile UUID.
-	 * @param int                 $expected_revision Submitted profile revision.
-	 * @param array<string,mixed> $section           Sanitized section values.
-	 * @return int|\WP_Error
+	 * @param string              $profile_id Immutable profile UUID.
+	 * @param int                 $expected_revision Revision the editor was opened with.
+	 * @param array<string,mixed> $section Sanitized values to replace.
+	 * @return int|\WP_Error New revision, or why it wasn't saved.
 	 */
-	private static function update_profile_section( $profile_id, $expected_revision, $section ) {
+	private static function update_profile_section( $profile_id, $expected_revision, array $section ): int|\WP_Error {
 		$profile_id        = strtolower( (string) $profile_id );
 		$expected_revision = self::normalize_expected_revision( $expected_revision );
 
@@ -445,13 +446,16 @@ final class Settings {
 	}
 
 	/**
-	 * Serialize one store mutation behind the database mutex.
+	 * Change the settings while holding the write lock.
 	 *
-	 * @param callable $callback        Mutation returning store and public result.
-	 * @param bool     $allow_malformed Whether explicit creation may clean-cut over.
-	 * @return mixed|\WP_Error
+	 * The latest settings are read after the lock is taken, so that two people saving different
+	 * profiles at the same time don't undo each other's changes.
+	 *
+	 * @param callable $callback Takes the current settings. Returns the new `store` and a `result`, or a WP_Error to cancel.
+	 * @param bool     $allow_malformed Whether to replace settings that aren't valid with an empty set.
+	 * @return mixed The callback's `result`, or a WP_Error if nothing was saved.
 	 */
-	private static function mutate_store( $callback, $allow_malformed = false ) {
+	private static function mutate_store( callable $callback, bool $allow_malformed = false ): mixed {
 		$mutex = self::get_mutex();
 		$token = $mutex->acquire();
 
@@ -498,11 +502,11 @@ final class Settings {
 	}
 
 	/**
-	 * Get the production or injected mutex.
+	 * Get the write lock, or the one a test supplied.
 	 *
-	 * @return OptionMutex
+	 * @return OptionMutex Lock.
 	 */
-	private static function get_mutex() {
+	private static function get_mutex(): OptionMutex {
 		if ( is_callable( self::$mutex_factory ) ) {
 			$mutex = call_user_func( self::$mutex_factory, self::LOCK_OPTION_NAME );
 
@@ -515,12 +519,12 @@ final class Settings {
 	}
 
 	/**
-	 * Generate a valid UUID not present in the latest locked store.
+	 * Generate a UUID that no saved profile uses, trying up to three times.
 	 *
-	 * @param array<string,array<string,mixed>> $profiles Latest profiles.
-	 * @return string|\WP_Error
+	 * @param array<string,array<string,mixed>> $profiles Saved profiles.
+	 * @return string|\WP_Error UUID, or an error if none could be generated.
 	 */
-	private static function generate_unique_profile_id( $profiles ) {
+	private static function generate_unique_profile_id( array $profiles ): string|\WP_Error {
 		$factory = is_callable( self::$uuid_factory ) ? self::$uuid_factory : 'wp_generate_uuid4';
 
 		for ( $attempt = 0; 3 > $attempt; ++$attempt ) {
@@ -535,12 +539,12 @@ final class Settings {
 	}
 
 	/**
-	 * Parse an exact positive profile revision.
+	 * Read the revision an editor was opened with, accepting only a positive whole number.
 	 *
 	 * @param mixed $revision Submitted revision.
-	 * @return int|\WP_Error
+	 * @return int|\WP_Error Revision, or an error if it isn't valid.
 	 */
-	private static function normalize_expected_revision( $revision ) {
+	private static function normalize_expected_revision( mixed $revision ): int|\WP_Error {
 		if ( is_int( $revision ) && 0 < $revision ) {
 			return $revision;
 		}
@@ -553,12 +557,12 @@ final class Settings {
 	}
 
 	/**
-	 * Validate stage-one values.
+	 * Clean the values from step 1 of the editor, and require a name.
 	 *
-	 * @param mixed $input Raw values.
-	 * @return array<string,mixed>|\WP_Error
+	 * @param mixed $input Submitted values.
+	 * @return array{label:string,form_ids:list<int>,destination:array{type:string,id:string}}|\WP_Error Clean values, or an error if the name is missing.
 	 */
-	private static function sanitize_stage_one( $input ) {
+	private static function sanitize_stage_one( mixed $input ): array|\WP_Error {
 		$input = is_array( $input ) ? $input : array();
 		$label = sanitize_text_field( (string) ( $input['label'] ?? '' ) );
 
@@ -574,12 +578,12 @@ final class Settings {
 	}
 
 	/**
-	 * Sanitize stage-two values.
+	 * Clean the values from step 2 of the editor.
 	 *
-	 * @param mixed $input Raw values.
-	 * @return array<string,mixed>
+	 * @param mixed $input Submitted values.
+	 * @return array{email_source:string,consent_source:string,field_map:array<int|string,array{source:string,transform:string}>,success_page_id:int,messages:array{pending:string,subscribed:string,existing:string,failed:string}} Clean values.
 	 */
-	private static function sanitize_stage_two( $input ) {
+	private static function sanitize_stage_two( mixed $input ): array {
 		$input    = is_array( $input ) ? $input : array();
 		$messages = is_array( $input['messages'] ?? null ) ? $input['messages'] : array();
 
@@ -598,12 +602,12 @@ final class Settings {
 	}
 
 	/**
-	 * Sanitize destination tagged union.
+	 * Clean a destination, clearing it unless it has both a known type and an ID.
 	 *
-	 * @param mixed $destination Raw destination.
-	 * @return array{type:string,id:string}
+	 * @param mixed $destination Submitted or stored value.
+	 * @return array{type:string,id:string} Destination of type `form` or `list`, or two empty strings.
 	 */
-	private static function sanitize_destination( $destination ) {
+	private static function sanitize_destination( mixed $destination ): array {
 		$destination = is_array( $destination ) ? $destination : array();
 		$type        = sanitize_key( (string) ( $destination['type'] ?? '' ) );
 		$id          = sanitize_text_field( (string) ( $destination['id'] ?? '' ) );
@@ -622,12 +626,12 @@ final class Settings {
 	}
 
 	/**
-	 * Sanitize custom EmailOctopus field mappings.
+	 * Clean the field mappings, dropping any without a field to send.
 	 *
-	 * @param mixed $input Raw mappings.
-	 * @return array<string,array<string,string>>
+	 * @param mixed $input Submitted or stored value.
+	 * @return array<int|string,array{source:string,transform:string}> Mappings keyed by EmailOctopus tag.
 	 */
-	private static function sanitize_field_map( $input ) {
+	private static function sanitize_field_map( mixed $input ): array {
 		$input     = is_array( $input ) ? $input : array();
 		$field_map = array();
 
@@ -658,12 +662,12 @@ final class Settings {
 	}
 
 	/**
-	 * Normalize a Jetpack field source key.
+	 * Turn a field key into the plain form used to compare them.
 	 *
-	 * @param mixed $value Raw label or key.
-	 * @return string
+	 * @param mixed $value Submitted or stored key.
+	 * @return string Lowercase key with underscores.
 	 */
-	private static function normalize_source_key( $value ) {
+	private static function normalize_source_key( mixed $value ): string {
 		$value = strtolower( trim( (string) $value ) );
 		$value = preg_replace( '/[^a-z0-9]+/', '_', $value );
 
@@ -671,14 +675,14 @@ final class Settings {
 	}
 
 	/**
-	 * Reject assigning any requested form already owned by another profile.
+	 * Check that no other profile already has one of these forms.
 	 *
-	 * @param array<string,array<string,mixed>> $profiles   Latest profiles.
-	 * @param string                            $profile_id Profile being written.
-	 * @param array<int,int>                    $form_ids   Requested form IDs.
-	 * @return true|\WP_Error
+	 * @param array<string,array<string,mixed>> $profiles Saved profiles.
+	 * @param string                            $profile_id Profile being saved.
+	 * @param array<int,int>                    $form_ids Forms it asks for.
+	 * @return true|\WP_Error True, or an error that names the other profile.
 	 */
-	private static function get_form_ownership_error( $profiles, $profile_id, $form_ids ) {
+	private static function get_form_ownership_error( array $profiles, string $profile_id, array $form_ids ): bool|\WP_Error {
 		foreach ( self::normalize_form_ids( $form_ids ) as $form_id ) {
 			foreach ( $profiles as $other_profile_id => $other_profile ) {
 				if ( $profile_id === $other_profile_id || ! is_array( $other_profile ) ) {
@@ -703,12 +707,12 @@ final class Settings {
 	}
 
 	/**
-	 * Verify the canonical root shape without normalizing stored profiles.
+	 * Whether saved settings are exactly in the current format. One bad profile makes all of them invalid.
 	 *
-	 * @param mixed $store Candidate store.
-	 * @return bool
+	 * @param mixed $store Value to check.
+	 * @return bool True if they can be used.
 	 */
-	private static function is_canonical_store( $store ) {
+	private static function is_canonical_store( mixed $store ): bool {
 		if ( ! is_array( $store ) || array( 'schema_version', 'revision', 'profiles' ) !== array_keys( $store ) || self::SCHEMA_VERSION !== ( $store['schema_version'] ?? null ) || ! isset( $store['revision'], $store['profiles'] ) || ! is_int( $store['revision'] ) || 0 > $store['revision'] || ! is_array( $store['profiles'] ) ) {
 			return false;
 		}
@@ -723,12 +727,14 @@ final class Settings {
 	}
 
 	/**
-	 * Validate a stored profile shape while allowing stale positive references.
+	 * Whether a saved profile is exactly in the current format.
 	 *
-	 * @param mixed $profile Candidate profile.
-	 * @return bool
+	 * It may still name a form or page that no longer exists, so that the problem can be shown.
+	 *
+	 * @param mixed $profile Value to check.
+	 * @return bool True if it can be used.
 	 */
-	private static function is_canonical_profile( $profile ) {
+	private static function is_canonical_profile( mixed $profile ): bool {
 		if ( ! is_array( $profile ) ) {
 			return false;
 		}
@@ -773,12 +779,12 @@ final class Settings {
 	}
 
 	/**
-	 * Count contact form blocks recursively.
+	 * Count the Jetpack form blocks, including those inside other blocks.
 	 *
 	 * @param array<int,array<string,mixed>> $blocks Parsed blocks.
-	 * @return int
+	 * @return int Number of form blocks.
 	 */
-	private static function count_contact_form_blocks( $blocks ) {
+	private static function count_contact_form_blocks( $blocks ): int {
 		$count = 0;
 
 		foreach ( $blocks as $block ) {
@@ -795,11 +801,11 @@ final class Settings {
 	}
 
 	/**
-	 * Get default visitor messages.
+	 * Get the messages a new profile starts with, in the site's language.
 	 *
-	 * @return array<string,string>
+	 * @return array{pending:string,subscribed:string,existing:string,failed:string} Messages keyed by signup result.
 	 */
-	private static function get_default_messages() {
+	private static function get_default_messages(): array {
 		return array(
 			'pending'    => __( 'There’s one more step: please confirm your subscription using the email we’ve just sent you.', 'ran-emailoctopus-jetpack-forms' ),
 			'subscribed' => __( 'You’re now subscribed to our newsletter.', 'ran-emailoctopus-jetpack-forms' ),
@@ -809,29 +815,29 @@ final class Settings {
 	}
 
 	/**
-	 * Invalid-root error.
+	 * Build the error for settings that aren't in the current format.
 	 *
-	 * @return \WP_Error
+	 * @return \WP_Error Error.
 	 */
-	private static function invalid_store_error() {
+	private static function invalid_store_error(): \WP_Error {
 		return new \WP_Error( 'ran_emailoctopus_jetpack_forms_store_invalid', __( 'The stored integration settings do not use the current profile schema. Create a profile to replace them.', 'ran-emailoctopus-jetpack-forms' ) );
 	}
 
 	/**
-	 * Missing-profile error.
+	 * Build the error for a profile that no longer exists.
 	 *
-	 * @return \WP_Error
+	 * @return \WP_Error Error.
 	 */
-	private static function profile_not_found_error() {
+	private static function profile_not_found_error(): \WP_Error {
 		return new \WP_Error( 'ran_emailoctopus_jetpack_forms_profile_not_found', __( 'That integration profile no longer exists.', 'ran-emailoctopus-jetpack-forms' ) );
 	}
 
 	/**
-	 * Stale-editor error.
+	 * Build the error for a profile that someone changed after the editor was opened.
 	 *
-	 * @return \WP_Error
+	 * @return \WP_Error Error.
 	 */
-	private static function stale_profile_error() {
+	private static function stale_profile_error(): \WP_Error {
 		return new \WP_Error( 'ran_emailoctopus_jetpack_forms_profile_conflict', __( 'This profile changed after the editor was opened. Reload it and apply your changes again.', 'ran-emailoctopus-jetpack-forms' ) );
 	}
 }

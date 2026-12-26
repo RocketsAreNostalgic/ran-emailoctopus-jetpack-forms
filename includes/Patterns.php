@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Registers form starter patterns.
+ * Offers a starter contact form with a newsletter checkbox.
  */
 final class Patterns {
 	/**
@@ -26,11 +26,11 @@ final class Patterns {
 	const PATTERN_CATEGORY = 'ran-emailoctopus-jetpack-forms';
 
 	/**
-	 * Register hooks.
+	 * Register the pattern on `init`, or at once if `init` has already run.
 	 *
 	 * @return void
 	 */
-	public static function register() {
+	public static function register(): void {
 		if ( did_action( 'init' ) && ! doing_action( 'init' ) ) {
 			self::register_patterns();
 			return;
@@ -40,11 +40,13 @@ final class Patterns {
 	}
 
 	/**
-	 * Register form pattern.
+	 * Add the starter form and its category to the block inserter.
+	 *
+	 * A pattern already registered under the same name is replaced, so calling this twice is safe.
 	 *
 	 * @return void
 	 */
-	public static function register_patterns() {
+	public static function register_patterns(): void {
 		register_block_pattern_category(
 			self::PATTERN_CATEGORY,
 			array(
@@ -70,11 +72,11 @@ final class Patterns {
 	}
 
 	/**
-	 * Get starter Jetpack contact form pattern content.
+	 * Build the starter form's block markup, with its labels in the site's language.
 	 *
-	 * @return string
+	 * @return string Serialized Jetpack form block with name, email, message and newsletter fields.
 	 */
-	public static function get_contact_form_content() {
+	public static function get_contact_form_content(): string {
 		$name_label        = wp_json_encode( __( 'Name', 'ran-emailoctopus-jetpack-forms' ) );
 		$email_label       = wp_json_encode( __( 'Email', 'ran-emailoctopus-jetpack-forms' ) );
 		$message_label     = wp_json_encode( __( 'Message', 'ran-emailoctopus-jetpack-forms' ) );
