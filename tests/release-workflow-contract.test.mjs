@@ -1,8 +1,20 @@
+/**
+ * Checks that the release workflows keep the safeguards they rely on.
+ *
+ * It reads the workflow files as text, and doesn't run them.
+ */
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const root = new URL('../', import.meta.url);
+
+/**
+ * Reads a file from the repository.
+ *
+ * @param {string} path Path from the repository root.
+ * @return {string} File contents.
+ */
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
 const release = read('.github/workflows/release-please.yml');
 const deploy = read('.github/workflows/deploy-wordpress-org.yml');
